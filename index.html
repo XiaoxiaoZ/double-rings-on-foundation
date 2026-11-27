@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double-Ring Analytical Solution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: the pier in plan view, drawn like a sea chart, stays beside the analysis on wide screens;
+     on phones the three λ sliders dock to the edge of the screen while the analysis scrolls;
+     the page ends with the solution written out in full */
+  --paper: #F5F8F8;        /* chart paper */
+  --water: #DCEAF1;        /* shallow-water tint behind the plan view */
+  --ink: #12222B;
+  --ink-2: #4E616A;
+  --ink-3: #8A9CA4;
+  --rule: #D2DDE0;
+  --buff: #EADDB2;         /* built structures on a sea chart: the pier */
+  --accent: #B02A77;       /* chart magenta: the load, and everything you can drag */
+  --accent-soft: #EBCFDF;
+  --outer: #1F6FD0;        /* outer ring */
+  --inner: #D95A14;        /* inner ring */
+  --font-display: "STIX Two Text", "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  --font-body: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-math: "STIX Two Text", "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0D1A21; --water: #11293A; --ink: #E3ECEF; --ink-2: #9AADB5; --ink-3: #62767F; --rule: #223641;
+    --buff: #6A6347; --accent: #D9539B; --accent-soft: #4A2338; --outer: #3A8FEF; --inner: #E76A28;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0D1A21; --water: #11293A; --ink: #E3ECEF; --ink-2: #9AADB5; --ink-3: #62767F; --rule: #223641;
+  --buff: #6A6347; --accent: #D9539B; --accent-soft: #4A2338; --outer: #3A8FEF; --inner: #E76A28;
+  color-scheme: dark;
+}
+
+/* two languages live in the markup; the root attribute picks one */
+html[data-lang="en"] [data-l="zh"], html[data-lang="zh"] [data-l="en"] { display: none !important; }
+
+* { box-sizing: border-box; }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.7 var(--font-body); }
+html[data-lang="en"] body { line-height: 1.6; }
+.app { max-width: 760px; margin: 0 auto; padding: 0 16px 56px; }
+.left { display: contents; }
+
+h1 { font: 700 25px/1.2 var(--font-display); margin: 0; }
+html[data-lang="zh"] h1 { font-size: 29px; letter-spacing: .01em; }
+h2 { font: 700 21px/1.3 var(--font-display); margin: 0 0 8px; text-wrap: balance; }
+h3 { font: 700 16px/1.4 var(--font-display); margin: 0 0 2px; text-wrap: balance; }
+p { margin: 0 0 12px; max-width: 37em; }
+html[data-lang="en"] p { max-width: 34em; }
+.mast { padding: 18px 0 14px; }
+.mast::after { content: ""; display: block; clear: both; }
+.lead { color: var(--ink-2); margin: 8px 0 0; }
+.lead a { color: var(--ink); }
+.langs { float: right; display: inline-flex; border: 1px solid var(--ink-3); border-radius: 8px; overflow: hidden; margin: 2px 0 6px 14px; }
+.langs button { font: inherit; font-size: 12.5px; line-height: 1.5; padding: 3px 10px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+.langs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+var { font-family: var(--font-math); font-style: italic; font-size: 1.1em; line-height: 1; }
+.mx { white-space: nowrap; }
+.mx sub, .mx sup { font-size: .72em; line-height: 0; }
+small { font-size: 12px; }
+a { color: inherit; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---- plan view ---- */
+.plan { margin: 0; }
+.neat { background: var(--water); border: 1px solid var(--ink); box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink); margin: 4px; }
+#plan { display: block; width: 100%; height: auto; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+svg text { font-family: var(--font-body); }
+.var { font-family: var(--font-math); font-style: italic; font-size: 1.12em; }
+.tk { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.ticks line { stroke: var(--ink-3); stroke-width: 1; }
+.ghost { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.spring { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-linejoin: round; }
+.pile { fill: var(--buff); stroke: var(--ink); stroke-width: 1.25; }
+.hatchLine { stroke: var(--ink); stroke-width: .7; opacity: .25; }
+.pileLbl { paint-order: stroke; stroke: var(--buff); stroke-width: 4px; stroke-linejoin: round; }
+.ring { fill: none; stroke-width: 2.75; stroke-linejoin: round; stroke-linecap: round; }
+.ring.outer { stroke: var(--outer); }
+.ring.inner { stroke: var(--inner); }
+.ship { cursor: ew-resize; touch-action: none; outline: none; }
+.ship .hull { fill: var(--accent); fill-opacity: .13; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.ship:hover .hull, .ship.dragging .hull { fill-opacity: .22; }
+.ship:focus-visible .hull { stroke-width: 3; }
+.ship .arrow { stroke: var(--accent); stroke-width: 2; fill: none; }
+.ship .arrowHead { fill: var(--accent); }
+.ship .grip { stroke: var(--accent); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ship .who { fill: var(--ink-2); }
+.dimg path, .scale path { stroke: var(--ink); stroke-width: 1; fill: none; }
+.probe line { stroke: var(--ink-2); stroke-width: 1; }
+.plan .mk { stroke: var(--water); }
+
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; padding: 0; font-size: 12.5px; color: var(--ink-2); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend .key { width: 28px; height: 12px; flex: none; overflow: visible; }
+.hint { font-size: 12.5px; color: var(--ink-2); margin: 4px 0 0; }
+.hint.warn { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 8px; }
+
+/* ---- readouts ---- */
+.readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; }
+.tile { border-top: 1px solid var(--ink); padding-top: 6px; min-width: 0; }
+.tile dt { font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+.tile dd { margin: 0; }
+.tile b { display: block; font-size: 24px; line-height: 1.3; font-weight: 600; }
+.meter { display: block; height: 4px; background: var(--accent-soft); margin-top: 3px; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.tile small { display: block; font-size: 11.5px; color: var(--ink-2); margin-top: 4px; line-height: 1.45; }
+
+/* ---- sliders ---- */
+.dock { position: sticky; top: 0; bottom: 0; z-index: 5; background: var(--paper); margin: 16px -16px 0; padding: 5px 16px 7px; border-block: 1px solid var(--rule); }
+.knob { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 2.9em; align-items: center; column-gap: 10px; min-height: 37px; }
+.knob label { display: flex; flex-direction: column; line-height: 1.2; }
+.knob label > .mx { font-size: 17px; }
+.knob label small { font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
+.knob label small .mx { font-size: 11.5px; }
+.knob output { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--ink-3); border-radius: 1px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -10px; border-radius: 50%; background: var(--accent); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--accent); }
+input[type="range"]::-moz-range-track { height: 2px; background: var(--ink-3); border-radius: 1px; }
+input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--accent); }
+input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 4px; }
+
+.controls { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--ink-3); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 5px 13px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 13px; line-height: 1.4; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--ink-3); background: transparent; color: var(--ink); cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip:active { background: var(--accent-soft); }
+.controls .hint { margin: 0; max-width: none; }
+
+/* ---- analysis ---- */
+.analysis { container-type: inline-size; }
+.analysis section { margin-top: 46px; scroll-margin-top: 140px; }
+.chart { position: relative; touch-action: pan-y; margin-top: 10px; -webkit-user-select: none; user-select: none; }
+.chart svg { display: block; overflow: visible; }
+.grid { stroke: var(--rule); stroke-width: 1; }
+.zero { stroke: var(--ink-3); stroke-width: 1; }
+.lim { stroke: var(--ink-3); stroke-width: 1; }
+.xh { stroke: var(--ink-2); stroke-width: 1; }
+.now { stroke: var(--accent); stroke-width: 1; opacity: .45; }
+.ttl { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.cap { font-size: 11px; fill: var(--ink-2); }
+.axt { font-size: 13px; fill: var(--ink); }
+.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ln.outer { stroke: var(--outer); }
+.ln.inner { stroke: var(--inner); }
+.ln.mono { stroke: var(--ink); }
+.mk { stroke: var(--paper); stroke-width: 2; }
+.mk.outer { fill: var(--outer); }
+.mk.inner { fill: var(--inner); }
+.mk.mono { fill: var(--ink); }
+.mk.accent { fill: var(--accent); }
+.ev { stroke-width: 2; }
+.ev.solid { fill: var(--ink); stroke: var(--paper); }
+.ev.hollow { fill: var(--paper); stroke: var(--ink); }
+.unit { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
+
+.tip { position: absolute; z-index: 4; pointer-events: none; background: var(--paper); border: 1px solid var(--ink-3); border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / .14); padding: 7px 10px 8px; font-size: 12px; line-height: 1.55; white-space: nowrap; }
+.tip-h { color: var(--ink-2); margin-bottom: 2px; }
+.tip-g { display: grid; column-gap: 12px; align-items: baseline; }
+.tip-c { color: var(--ink-2); text-align: right; }
+.tip-l { color: var(--ink-2); }
+.tip-v { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+i.key { display: inline-block; width: 12px; height: 2px; margin-right: 5px; vertical-align: middle; }
+i.key.outer { background: var(--outer); }
+i.key.inner { background: var(--inner); }
+
+details { margin-top: 10px; }
+summary { cursor: pointer; font-size: 13px; color: var(--ink-2); width: fit-content; padding: 2px 0; }
+.scroll { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 8px; text-align: right; white-space: nowrap; font-weight: 400; }
+thead th { color: var(--ink-2); border-bottom: 1px solid var(--ink); vertical-align: bottom; line-height: 1.35; }
+tbody th { color: var(--ink-2); }
+tbody tr + tr > * { border-top: 1px solid var(--rule); }
+th:first-child { text-align: left; padding-left: 0; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 10px; }
+.split .chart { margin-top: 0; max-width: 300px; }
+@container (min-width: 700px) { .split { grid-template-columns: 300px minmax(0, 1fr); gap: 32px; } }
+
+/* ---- equations and the printed solution ---- */
+.eq { overflow-x: auto; overflow-y: hidden; padding: 4px 0 6px; margin: 2px 0 12px; }
+/* MathML is rendered at build time by Temml; these are the few rules of its stylesheet the equations need */
+@font-face { font-family: "Temml"; src: url(data:font/woff2;base64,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) format("woff2"); }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; font-style: normal; font-weight: normal; line-height: normal; }
+math.tml-display { display: block; width: max-content; min-width: 100%; font-size: 1.04em; }
+mfrac > :nth-child(2), msqrt, mover > :first-child { math-shift: compact; }
+mo.tml-prime { font-family: "Temml"; }
+.tml-sml-pad { padding-left: .05em; } .tml-med-pad { padding-left: .1em; } .tml-lrg-pad { padding-left: .15em; }
+.tml-right { text-align: right; text-align: -webkit-right; }
+.tml-left { text-align: left; text-align: -webkit-left; }
+mtable.tml-jot > mtr > mtd { padding-top: .7ex; padding-bottom: .7ex; }
+
+.steps { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: step; }
+.steps > li { counter-increment: step; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.steps h3::before { content: counter(step) "\2002"; color: var(--accent); font-variant-numeric: tabular-nums; }
+.steps p { margin: 8px 0 0; }
+.steps .eq { margin-bottom: 0; }
+.checked { margin: 22px 0 0; }
+.live { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--ink); }
+.live > p { margin-top: 8px; }
+.solns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 14px 30px; margin: 12px 0 14px; }
+.soln { margin: 0; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+.soln figcaption { font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+.soln-g { display: grid; grid-template-columns: auto auto auto; justify-content: start; column-gap: .45em; font: 15px/1.7 var(--font-math); white-space: nowrap; }
+.soln-g var { font-size: 1em; }
+.soln-g .sg { text-align: center; min-width: .8em; }
+
+.copyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#copyMsg { font-size: 12.5px; color: var(--ink-2); }
+#solText { display: block; width: 100%; margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--ink-3); border-radius: 6px; background: transparent; color: var(--ink);
+  font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space: pre; overflow: auto; resize: vertical; }
+#solText[hidden] { display: none; }
+
+.source { margin-top: 46px; padding-top: 12px; border-top: 1px solid var(--ink); font-size: 12.5px; color: var(--ink-2); }
+.source p { max-width: 44em; margin-bottom: 6px; }
+.source cite { font-family: var(--font-math); font-size: 1.08em; }
+
+@media (min-width: 1020px) and (min-height: 780px) {
+  .app { max-width: 1200px; display: grid; grid-template-columns: 430px minmax(0, 1fr); column-gap: 56px; align-items: start; padding-inline: 28px; }
+  .mast { grid-column: 1 / -1; padding-top: 28px; }
+  h1, html[data-lang="zh"] h1 { font-size: 34px; }
+  .left { display: block; position: sticky; top: 12px; }
+  .neat { max-width: min(100%, calc((100vh - 520px) * 1.1667)); margin-inline: auto; }
+  .dock { position: static; margin: 14px 0 0; padding: 5px 0 7px; }
+  .analysis section:first-child { margin-top: 0; }
+  .analysis section { scroll-margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="mast">
+    <div class="langs" role="group" aria-label="Language / 语言">
+      <button type="button" id="langEn" aria-pressed="true" lang="en">EN</button>
+      <button type="button" id="langZh" aria-pressed="false" lang="zh-CN">中文</button>
+    </div>
+    <h1><span data-l="en">Analytical solution of double rings on an elastic foundation</span><span data-l="zh">弹性地基上双环的解析解</span></h1>
+    <p class="lead"><span data-l="en">Two spring-coupled rings shield a bridge pier from ships. Each curve is a closed-form expression, <a href="#solution">printed in full at the end</a>.</span><span data-l="zh">桥墩外套着两层弹性圆环，环间垫着弹簧，用来挡住撞上来的船。页面上每条曲线都由闭式解直接算出，<a href="#solution">完整的解印在最后</a>。</span></p>
+  </header>
+
+  <div class="left">
+    <section class="stage" data-aria-en="Deformed shape" data-aria-zh="变形图">
+      <figure class="plan">
+        <div class="neat">
+          <svg id="plan" viewBox="0 0 420 360" role="img">
+            <defs>
+              <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line class="hatchLine" x1="0" y1="0" x2="0" y2="7"/>
+              </pattern>
+            </defs>
+            <g id="planTicks" class="ticks"></g>
+            <circle id="ghostU" class="ghost" cx="190" cy="180" r="75"/>
+            <circle id="ghostV" class="ghost" cx="190" cy="180" r="125"/>
+            <path id="spr1" class="spring"/>
+            <path id="spr2" class="spring"/>
+            <circle id="pileFill" class="pile" cx="190" cy="180" r="30"/>
+            <circle id="pileHatch" fill="url(#hatch)" cx="190" cy="180" r="30"/>
+            <text class="lbl pileLbl" x="190" y="184.5" text-anchor="middle"><tspan data-l="en">pier</tspan><tspan data-l="zh">桥墩</tspan></text>
+            <path id="ringU" class="ring inner"/>
+            <path id="ringV" class="ring outer"/>
+            <g id="probe" class="probe" display="none"></g>
+            <g id="ship" class="ship" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="0.6" aria-valuenow="0.5">
+              <path class="hull" d="M0,0C24,-2 44,-30 86,-36H300V36H86C44,30 24,2 0,0Z"/>
+              <path class="arrow" d="M58,0H27"/>
+              <path class="arrowHead" d="M20,0l9,-4.5v9z"/>
+              <text class="lbl" x="63" y="4.5"><tspan class="var">F</tspan></text>
+              <text class="lbl who" x="80" y="4.5"><tspan data-l="en">ship</tspan><tspan data-l="zh">船</tspan></text>
+              <path class="grip" d="M79,-24l-5,5l5,5M90,-24l5,5l-5,5"/>
+            </g>
+            <g id="dim" class="dimg"><path id="dimLine"/><text id="dimText" class="lbl" text-anchor="middle"><tspan class="var">δ</tspan></text></g>
+            <g class="scale"><path id="scaleBar"/><text class="tk" x="16" y="335"><tspan data-l="en">ring gap </tspan><tspan data-l="zh">两环间距 </tspan><tspan class="var">R</tspan>₂−<tspan class="var">R</tspan>₁</text></g>
+          </svg>
+        </div>
+        <figcaption>
+          <ul class="legend">
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ring outer" x1="2" y1="6" x2="26" y2="6"/></svg><span data-l="en">Outer ring</span><span data-l="zh">外环</span></li>
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ring inner" x1="2" y1="6" x2="26" y2="6"/></svg><span data-l="en">Inner ring</span><span data-l="zh">内环</span></li>
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ghost" x1="1" y1="6" x2="27" y2="6"/></svg><span data-l="en">Undeformed</span><span data-l="zh">未变形</span></li>
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><path class="spring" d="M1,6h4l2,-4l4,8l4,-8l4,8l2,-4h6"/></svg><span data-l="en">Springs</span><span data-l="zh">弹簧</span></li>
+          </ul>
+          <p class="hint" id="planNote"></p>
+        </figcaption>
+      </figure>
+
+      <dl class="readouts">
+        <div class="tile">
+          <dt><span data-l="en">Equivalent stiffness</span><span data-l="zh">等效刚度</span> <span class="mx"><var>s</var></span></dt>
+          <dd><b id="rS">–</b><span class="meter"><i id="mS" style="width:0"></i></span><small><span data-l="en">upper bound 0.5</span><span data-l="zh">上限 0.5</span></small></dd>
+        </div>
+        <div class="tile">
+          <dt id="r2Label"></dt>
+          <dd><b id="r2">–</b><small id="r2Cap"></small></dd>
+        </div>
+        <div class="tile">
+          <dt><span data-l="en">Inner ring follows</span><span data-l="zh">内环跟着走</span></dt>
+          <dd><b id="rFollow">–</b><span class="meter"><i id="mFollow" style="width:0"></i></span><small><span data-l="en">gap at impact point</span><span data-l="zh">撞击点环间距</span> <span id="rGap">–</span></small></dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="dock" role="group" data-aria-en="The three non-dimensional parameters" data-aria-zh="三个无量纲参数">
+      <div class="knob">
+        <label for="l1"><span class="mx"><var>λ</var><sub>1</sub></span><small><span class="mx">√(<var>E</var><var>I</var>/<var>E</var>′<var>I</var>′)</span></small></label>
+        <input type="range" id="l1" min="-1" max="1.30103" step="0.005" value="0">
+        <output id="l1v" for="l1">1.00</output>
+      </div>
+      <div class="knob">
+        <label for="l2"><span class="mx"><var>λ</var><sub>2</sub></span><small><span class="mx">√(<var>k</var>/<var>k</var>′)</span></small></label>
+        <input type="range" id="l2" min="-1" max="1.30103" step="0.005" value="0">
+        <output id="l2v" for="l2">1.00</output>
+      </div>
+      <div class="knob">
+        <label for="l3"><span class="mx"><var>λ</var><sub>3</sub></span><small><span class="mx">√(<var>k</var>′<var>R</var><sub>2</sub><sup>3</sup>/<var>E</var>′<var>I</var>′)</span></small></label>
+        <input type="range" id="l3" min="-1" max="1.69897" step="0.005" value="0.69897">
+        <output id="l3v" for="l3">5.00</output>
+      </div>
+    </div>
+
+    <section class="controls" data-aria-en="Loading and geometry" data-aria-zh="加载与几何">
+      <div class="seg" role="group" data-aria-en="Loading" data-aria-zh="加载方式">
+        <button type="button" id="modeDisp" aria-pressed="true"><span data-l="en">Set indentation</span><span data-l="zh">给定压入量</span></button>
+        <button type="button" id="modeForce" aria-pressed="false"><span data-l="en">Set force</span><span data-l="zh">给定撞击力</span></button>
+      </div>
+      <div class="knob">
+        <label for="load" id="loadLabel"></label>
+        <input type="range" id="load" min="0" max="0.6" step="0.005" value="0.5">
+        <output id="loadv" for="load">0.50</output>
+      </div>
+      <div class="knob">
+        <label for="rho"><span class="mx"><var>ρ</var></span><small><span class="mx"><var>R</var><sub>1</sub>/<var>R</var><sub>2</sub></span></small></label>
+        <input type="range" id="rho" min="0.5" max="0.9" step="0.01" value="0.6">
+        <output id="rhov" for="rho">0.60</output>
+      </div>
+      <div class="chips" role="group" data-aria-en="Presets" data-aria-zh="预设">
+        <button type="button" class="chip" data-preset="dent"><span data-l="en">Local dent</span><span data-l="zh">局部凹陷</span></button>
+        <button type="button" class="chip" data-preset="shift"><span data-l="en">Rigid shift</span><span data-l="zh">整体平移</span></button>
+        <button type="button" class="chip" data-preset="pinned"><span data-l="en">Inner ring pinned</span><span data-l="zh">内环不动</span></button>
+        <button type="button" class="chip" data-preset="together"><span data-l="en">Rings together</span><span data-l="zh">两环同行</span></button>
+        <button type="button" class="chip" data-preset="lam1"><span data-l="en"><span class="mx"><var>λ</var><sub>1</sub></span> matters</span><span data-l="zh"><span class="mx"><var>λ</var><sub>1</sub></span> 起作用</span></button>
+      </div>
+      <p class="hint"><span data-l="en"><span class="mx"><var>λ</var><sub>1</sub></span> compares the bending stiffness of the two rings, <span class="mx"><var>λ</var><sub>2</sub></span> the two spring layers, and <span class="mx"><var>λ</var><sub>3</sub></span> the outer springs with the outer ring's bending stiffness. The first four presets follow Figs. 3(a), 3(h), 4(a) and 4(h) of the thesis; parameters those figures leave unstated are estimated from their shape.</span><span data-l="zh"><span class="mx"><var>λ</var><sub>1</sub></span> 比的是两环的抗弯刚度，<span class="mx"><var>λ</var><sub>2</sub></span> 比的是两层弹簧，<span class="mx"><var>λ</var><sub>3</sub></span> 比的是外层弹簧与外环的抗弯刚度。前四个预设对应论文图 3(a)、3(h)、4(a)、4(h)；图中未标出的参数按图形估计。</span></p>
+    </section>
+  </div>
+
+  <main class="analysis">
+
+    <section id="forces">
+      <h2><span data-l="en">Displacement and internal forces</span><span data-l="zh">位移与内力</span></h2>
+      <p><span data-l="en">Half of each ring, unrolled. <span class="mx"><var>θ</var></span> = 0° is the impact point and 180° the far side; the other half mirrors this one. Displacement is in units of the ring gap <span class="mx"><var>R</var><sub>2</sub>−<var>R</var><sub>1</sub></span>, outward positive. Forces are in units of <span class="mx">2<var>π</var><var>k</var>′(<var>R</var><sub>2</sub>−<var>R</var><sub>1</sub>)</span>, and moments in that unit times <span class="mx"><var>R</var><sub>2</sub></span>. A positive moment flattens the ring; a positive axial force is tension.</span><span data-l="zh">把半圈环展开：<span class="mx"><var>θ</var></span> = 0° 是撞击点，180° 是背面，另一半与它对称。位移以两环间距 <span class="mx"><var>R</var><sub>2</sub>−<var>R</var><sub>1</sub></span> 为单位，向外为正；力以 <span class="mx">2<var>π</var><var>k</var>′(<var>R</var><sub>2</sub>−<var>R</var><sub>1</sub>)</span> 为单位，弯矩再乘 <span class="mx"><var>R</var><sub>2</sub></span>。弯矩以把环压平为正，轴力以受拉为正。</span></p>
+      <ul class="legend">
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln outer" x1="1" y1="6" x2="27" y2="6"/><circle class="mk outer" cx="8" cy="6" r="4.5"/></svg><span data-l="en">Outer ring</span><span data-l="zh">外环</span></li>
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln inner" x1="1" y1="6" x2="27" y2="6"/><path class="mk inner" d="M8,1l5,5l-5,5l-5,-5z"/></svg><span data-l="en">Inner ring</span><span data-l="zh">内环</span></li>
+      </ul>
+      <div class="chart" id="chForces"></div>
+      <details id="forceTable">
+        <summary><span data-l="en">Show the numbers</span><span data-l="zh">查看数值表</span></summary>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th scope="col"><span class="mx"><var>θ</var></span></th>
+                <th scope="col"><span data-l="en">Displ.<br>outer</span><span data-l="zh">位移<br>外环</span></th><th scope="col"><span data-l="en">Displ.<br>inner</span><span data-l="zh">位移<br>内环</span></th>
+                <th scope="col"><span data-l="en">Moment<br>outer</span><span data-l="zh">弯矩<br>外环</span></th><th scope="col"><span data-l="en">Moment<br>inner</span><span data-l="zh">弯矩<br>内环</span></th>
+                <th scope="col"><span data-l="en">Shear<br>outer</span><span data-l="zh">剪力<br>外环</span></th><th scope="col"><span data-l="en">Shear<br>inner</span><span data-l="zh">剪力<br>内环</span></th>
+                <th scope="col"><span data-l="en">Axial<br>outer</span><span data-l="zh">轴力<br>外环</span></th><th scope="col"><span data-l="en">Axial<br>inner</span><span data-l="zh">轴力<br>内环</span></th></tr>
+            </thead>
+            <tbody id="forceRows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section id="stiffness">
+      <h2><span data-l="en">Equivalent stiffness</span><span data-l="zh">等效刚度</span></h2>
+      <p><span data-l="en"><span class="mx"><var>s</var></span> = <span class="mx"><var>F</var></span>/<span class="mx"><var>δ</var></span> is the force that pushes the outer ring in by one unit, and it has a closed form of its own (step 5 of the solution). It reaches its upper bound 0.5 when the outer ring is rigid and the inner ring does not move. Each curve varies one parameter; the dot marks the current value.</span><span data-l="zh"><span class="mx"><var>s</var></span> = <span class="mx"><var>F</var></span>/<span class="mx"><var>δ</var></span>，把外环压进一个单位要用多大的力，它本身也有闭式（见解的第 5 步）。外环完全刚性、内环纹丝不动时取到上限 0.5。三条曲线各自只改一个参数，圆点是当前取值。</span></p>
+      <div class="chart" id="chStiff"></div>
+      <details id="stiffTable">
+        <summary><span data-l="en">Show the numbers</span><span data-l="zh">查看数值表</span></summary>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col"><span data-l="en">Value</span><span data-l="zh">参数取值</span></th><th scope="col"><span data-l="en"><span class="mx"><var>λ</var><sub>1</sub></span> varied</span><span data-l="zh">只改 <span class="mx"><var>λ</var><sub>1</sub></span></span></th><th scope="col"><span data-l="en"><span class="mx"><var>λ</var><sub>2</sub></span> varied</span><span data-l="zh">只改 <span class="mx"><var>λ</var><sub>2</sub></span></span></th><th scope="col"><span data-l="en"><span class="mx"><var>λ</var><sub>3</sub></span> varied</span><span data-l="zh">只改 <span class="mx"><var>λ</var><sub>3</sub></span></span></th></tr></thead>
+            <tbody id="stiffRows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p style="margin-top:14px"><span data-l="en">Beyond <span class="mx"><var>λ</var><sub>2</sub></span> ≈ 5 and below <span class="mx"><var>λ</var><sub>3</sub></span> ≈ 0.5, <span class="mx"><var>s</var></span> hardly changes, as in Figs. 6 and 7 of the thesis. For <span class="mx"><var>λ</var><sub>2</sub></span> ≥ 1, <span class="mx"><var>s</var></span> falls roughly as <span class="mx"><var>λ</var><sub>3</sub></span> to the power −1/2 at large <span class="mx"><var>λ</var><sub>3</sub></span>, the same law as a straight beam on an elastic foundation under a point load.</span><span data-l="zh"><span class="mx"><var>λ</var><sub>2</sub></span> 过了 5 左右、<span class="mx"><var>λ</var><sub>3</sub></span> 小于 0.5 左右之后，<span class="mx"><var>s</var></span> 基本不再变，和论文图 6、图 7 一致。<span class="mx"><var>λ</var><sub>2</sub></span> 不小于 1 时，<span class="mx"><var>s</var></span> 在 <span class="mx"><var>λ</var><sub>3</sub></span> 大的一端大致按 <span class="mx"><var>λ</var><sub>3</sub></span> 的 −1/2 次方下降，和弹性地基上的直梁受集中力时一样。</span></p>
+      <p><span data-l="en">Where the outer ring is nearly rigid (small <span class="mx"><var>λ</var><sub>3</sub></span>), <span class="mx"><var>s</var></span> is almost independent of <span class="mx"><var>λ</var><sub>1</sub></span>; Fig. 5 of the thesis shows this regime. Raise <span class="mx"><var>λ</var><sub>3</sub></span> above 20 and lower <span class="mx"><var>λ</var><sub>2</sub></span> below 1, and the <span class="mx"><var>λ</var><sub>1</sub></span> curve bends upward: the softer the outer ring and the weaker the inner springs, the more the inner ring's bending stiffness counts.</span><span data-l="zh">外环接近刚性（<span class="mx"><var>λ</var><sub>3</sub></span> 小）时，<span class="mx"><var>s</var></span> 几乎不随 <span class="mx"><var>λ</var><sub>1</sub></span> 变，论文图 5 画的就是这种情形。把 <span class="mx"><var>λ</var><sub>3</sub></span> 调到 20 以上、<span class="mx"><var>λ</var><sub>2</sub></span> 调到 1 以下，<span class="mx"><var>λ</var><sub>1</sub></span> 这条线会明显翘起来：外环越软、内层弹簧越弱，内环的抗弯刚度越有用。</span></p>
+    </section>
+
+    <section id="model">
+      <h2><span data-l="en">The model</span><span data-l="zh">模型</span></h2>
+      <p><span data-l="en">Both rings are curved beams with inextensible centre lines. The springs carry radial force only, with stiffness <span class="mx"><var>k</var></span> per unit angle between the pier and the inner ring and <span class="mx"><var>k</var>′</span> between the rings. In non-dimensional form the radial displacements <span class="mx"><var>u</var></span> of the inner ring and <span class="mx"><var>v</var></span> of the outer ring satisfy</span><span data-l="zh">两个环都按中线不可伸长的曲梁处理，弹簧只传径向力，单位角度上的刚度是 <span class="mx"><var>k</var></span>（桥墩与内环之间）和 <span class="mx"><var>k</var>′</span>（两环之间）。无量纲化以后，内环位移 <span class="mx"><var>u</var></span> 和外环位移 <span class="mx"><var>v</var></span> 满足</span></p>
+      <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow><msup><mi>u</mi><mrow class="tml-sml-pad"><mo fence="true" form="prefix" stretchy="false">(</mo><mn>5</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></msup><mo>+</mo><mn>2</mn><msup><mi>u</mi><mrow class="tml-sml-pad"><mo lspace="0em" rspace="0em" class="tml-prime">′</mo><mo class="tml-prime">′</mo><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></mrow></msup><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>κ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><msup><mi>u</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup><mo>−</mo><mi>μ</mi><mspace width="0.1667em"></mspace><msup><mi>v</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow><msup><mi>v</mi><mrow class="tml-sml-pad"><mo fence="true" form="prefix" stretchy="false">(</mo><mn>5</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></msup><mo>+</mo><mn>2</mn><msup><mi>v</mi><mrow class="tml-sml-pad"><mo lspace="0em" rspace="0em" class="tml-prime">′</mo><mo class="tml-prime">′</mo><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></mrow></msup><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><msup><mi>v</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup><mo>−</mo><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mspace width="0.1667em"></mspace><msup><mi>u</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mn>0</mn></mrow></mtd></mtr></mtable></math></div>
+      <p><span data-l="en">where <span class="mx"><var>μ</var></span> and <span class="mx"><var>κ</var></span> compare the outer springs, and both spring layers together, with the inner ring's bending stiffness:</span><span data-l="zh">其中 <span class="mx"><var>μ</var></span> 和 <span class="mx"><var>κ</var></span> 是外层弹簧、两层弹簧之和相对内环抗弯刚度的大小：</span></p>
+      <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>λ</mi><mn>1</mn></msub><mo>=</mo><msqrt><mfrac><mrow><mi>E</mi><mi>I</mi></mrow><mrow><msup><mi>E</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup><msup><mi>I</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></mrow></mfrac></msqrt><mo separator="true">,</mo><mspace width="2em"></mspace><msub><mi>λ</mi><mn>2</mn></msub><mo>=</mo><msqrt><mfrac><mi>k</mi><msup><mi>k</mi><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></msup></mfrac></msqrt><mo separator="true">,</mo><mspace width="2em"></mspace><msub><mi>λ</mi><mn>3</mn></msub><mo>=</mo><msqrt><mfrac><mrow><msup><mi>k</mi><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></msup><msubsup><mi>R</mi><mn>2</mn><mn class="tml-med-pad">3</mn></msubsup></mrow><mrow><msup><mi>E</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup><msup><mi>I</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></mrow></mfrac></msqrt></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><mi>ρ</mi><mo>=</mo><mfrac><msub><mi>R</mi><mn>1</mn></msub><msub><mi>R</mi><mn>2</mn></msub></mfrac><mo separator="true">,</mo><mspace width="2em"></mspace><mi>μ</mi><mo>=</mo><mfrac><mrow><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mspace width="0.1667em"></mspace><msup><mi>ρ</mi><mn>3</mn></msup></mrow><msubsup><mi>λ</mi><mn>1</mn><mn>2</mn></msubsup></mfrac><mo separator="true">,</mo><mspace width="2em"></mspace><mi>κ</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msubsup><mi>λ</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><mi>μ</mi></mrow></mtd></mtr></mtable></math></div>
+      <p><span data-l="en">The boundary conditions come from symmetry, shear balance at the impact point and the inextensible centre lines:</span><span data-l="zh">边界条件来自对称、撞击点的剪力平衡和中线不可伸长：</span></p>
+      <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><msup><mi>u</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup><mo>=</mo><msup><mi>v</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="2em"></mspace><msup><mi>u</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup><mo>+</mo><msup><mi>u</mi><mrow class="tml-sml-pad"><mo lspace="0em" rspace="0em" class="tml-prime">′</mo><mo class="tml-prime">′</mo><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></mrow></msup><mo>=</mo><mn>0</mn></mrow></mtd><mtd class="tml-right" style="padding-left:1em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>θ</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mtext> </mtext><mi>π</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><msup><mi>v</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup><mo>+</mo><msup><mi>v</mi><mrow class="tml-sml-pad"><mo lspace="0em" rspace="0em" class="tml-prime">′</mo><mo class="tml-prime">′</mo><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></mrow></msup><mo>=</mo><mi>π</mi><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mi>F</mi></mrow></mtd><mtd class="tml-right" style="padding-left:1em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>θ</mi><mo>=</mo><mn>0</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><msup><mi>v</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup><mo>+</mo><msup><mi>v</mi><mrow class="tml-sml-pad"><mo lspace="0em" rspace="0em" class="tml-prime">′</mo><mo class="tml-prime">′</mo><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></mrow></msup><mo>=</mo><mn>0</mn></mrow></mtd><mtd class="tml-right" style="padding-left:1em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>θ</mi><mo>=</mo><mi>π</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><msubsup><mo movablelimits="false">∫</mo><mn>0</mn><mi>π</mi></msubsup><mi>u</mi><mspace width="0.1667em"></mspace><mi>d</mi><mi>θ</mi><mo>=</mo><msubsup><mo movablelimits="false">∫</mo><mn>0</mn><mi>π</mi></msubsup><mi>v</mi><mspace width="0.1667em"></mspace><mi>d</mi><mi>θ</mi><mo>=</mo><mn>0</mn></mrow></mtd><mtd class="tml-right" style="level:0;color:undefined;font:;font-family:;font-size:1;font-weight:;font-shape:;max-size:Infinity,Infinity;padding-left:0em;padding-right:0em;"></mtd><mtd class="tml-left" style="level:0;color:undefined;font:;font-family:;font-size:1;font-weight:;font-shape:;max-size:Infinity,Infinity;padding-left:0em;padding-right:0em;"></mtd></mtr></mtable></math></div>
+    </section>
+
+    <section id="modes">
+      <h2><span data-l="en">Two modes</span><span data-l="zh">两个模态</span></h2>
+      <p><span data-l="en">The two equations are coupled only through a 2×2 matrix:</span><span data-l="zh">两个方程只通过一个 2×2 矩阵耦合：</span></p>
+      <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">(</mo><mfrac><msup><mi>d</mi><mn class="tml-lrg-pad">4</mn></msup><mrow><mi>d</mi><msup><mi>θ</mi><mn>4</mn></msup></mrow></mfrac><mo>+</mo><mn>2</mn><mspace width="0.1667em"></mspace><mfrac><msup><mi>d</mi><mn class="tml-lrg-pad">2</mn></msup><mrow><mi>d</mi><msup><mi>θ</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mn>1</mn><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">)</mo><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mtable><mtr><mtd style="padding-left:0em;padding-right:0em;"><msup><mi>u</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><msup><mi>v</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mo>+</mo><mi>G</mi><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mtable><mtr><mtd style="padding-left:0em;padding-right:0em;"><msup><mi>u</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><msup><mi>v</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><mi>G</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mtable><mtr><mtd style="padding-left:0em;padding-right:5.9776pt;"><mi>κ</mi></mtd><mtd style="padding-left:5.9776pt;padding-right:0em;"><mrow><mo form="prefix" stretchy="false">−</mo><mi>μ</mi></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:5.9776pt;"><mrow><mo form="prefix" stretchy="false">−</mo><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup></mrow></mtd><mtd style="padding-left:5.9776pt;padding-right:0em;"><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow></mtd></mtr></mtable></math></div>
+      <p><span data-l="en"><span class="mx"><var>G</var></span> has two positive real eigenvalues <span class="mx"><var>g</var><sub>1</sub></span> > <span class="mx"><var>g</var><sub>2</sub></span>. In the coordinates of its eigenvectors the equations and all the boundary conditions separate, so each mode is a single ring on a foundation of stiffness <span class="mx"><var>g</var></span>. In mode 1 the rings move against each other, in mode 2 they move together; the actual displacement is the sum of the two.</span><span data-l="zh"><span class="mx"><var>G</var></span> 有两个正的实特征值 <span class="mx"><var>g</var><sub>1</sub></span> > <span class="mx"><var>g</var><sub>2</sub></span>。换到它的特征向量坐标，方程和全部边界条件都互不相干，每个模态就是一个地基刚度为 <span class="mx"><var>g</var></span> 的单环问题。模态 1 里两环反向运动，模态 2 里两环同向运动，实际位移是两者之和。</span></p>
+      <ul class="legend">
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln outer" x1="1" y1="6" x2="27" y2="6"/><circle class="mk outer" cx="8" cy="6" r="4.5"/></svg><span data-l="en">Outer ring</span><span data-l="zh">外环</span></li>
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln inner" x1="1" y1="6" x2="27" y2="6"/><path class="mk inner" d="M8,1l5,5l-5,5l-5,-5z"/></svg><span data-l="en">Inner ring</span><span data-l="zh">内环</span></li>
+      </ul>
+      <div class="chart" id="chModal"></div>
+      <details id="modalTable">
+        <summary><span data-l="en">Show the numbers</span><span data-l="zh">查看数值表</span></summary>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col"><span class="mx"><var>θ</var></span></th><th scope="col"><span data-l="en">Mode 1<br>outer</span><span data-l="zh">模态 1<br>外环</span></th><th scope="col"><span data-l="en">Mode 1<br>inner</span><span data-l="zh">模态 1<br>内环</span></th><th scope="col"><span data-l="en">Mode 2<br>outer</span><span data-l="zh">模态 2<br>外环</span></th><th scope="col"><span data-l="en">Mode 2<br>inner</span><span data-l="zh">模态 2<br>内环</span></th></tr></thead>
+            <tbody id="modalRows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p style="margin-top:18px"><span data-l="en">The system has eight characteristic roots, ±<span class="mx"><var>α</var></span> ± i<span class="mx"><var>β</var></span> for each mode. The real part <span class="mx"><var>α</var></span> sets the decay: the displacement shrinks by a factor e every 1/<span class="mx"><var>α</var></span> radians, the decay angle in the table. A large <span class="mx"><var>g</var></span> gives a local dent; as <span class="mx"><var>g</var></span> tends to 0 the four roots merge at ±i and the ring shifts as a whole.</span><span data-l="zh">整个系统有 8 个特征根，每个模态一组 ±<span class="mx"><var>α</var></span> ± i<span class="mx"><var>β</var></span>。实部 <span class="mx"><var>α</var></span> 管衰减：位移每转过 1/<span class="mx"><var>α</var></span> 弧度（表中的衰减角）缩小到 1/e。<span class="mx"><var>g</var></span> 越大凹陷越局部；<span class="mx"><var>g</var></span> 趋于 0 时四个根并到 ±i，对应整环平移。</span></p>
+      <div class="split">
+        <div>
+          <div class="chart" id="chEig"></div>
+          <ul class="legend">
+            <li><svg class="key" viewBox="0 0 14 12" style="width:14px" aria-hidden="true"><circle class="ev solid" cx="7" cy="6" r="5"/></svg><span data-l="en">Mode 1</span><span data-l="zh">模态 1</span></li>
+            <li><svg class="key" viewBox="0 0 14 12" style="width:14px" aria-hidden="true"><circle class="ev hollow" cx="7" cy="6" r="4.5"/></svg><span data-l="en">Mode 2</span><span data-l="zh">模态 2</span></li>
+            <li><svg class="key" viewBox="0 0 14 12" style="width:14px" aria-hidden="true"><path class="unit" d="M3.5,2.5l7,7M10.5,2.5l-7,7"/></svg><span data-l="en">±i, where the roots sit at <span class="mx"><var>g</var></span> = 0</span><span data-l="zh"><span class="mx"><var>g</var></span> = 0 时的位置 ±i</span></li>
+          </ul>
+        </div>
+        <div class="scroll">
+          <table data-aria-en="Parameters of the two modes" data-aria-zh="两个模态的参数">
+            <thead><tr><th scope="col"></th><th scope="col"><span class="mx"><var>g</var></span></th><th scope="col"><span class="mx"><var>α</var></span></th><th scope="col"><span class="mx"><var>β</var></span></th><th scope="col"><span data-l="en">Decay angle</span><span data-l="zh">衰减角</span></th><th scope="col"><span data-l="en">Weight</span><span data-l="zh">权重</span> <span class="mx"><var>ω</var></span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span data-l="en">Mode 1</span><span data-l="zh">模态 1</span></th><td id="g1"></td><td id="al1"></td><td id="be1"></td><td id="dec1"></td><td id="om1"></td></tr>
+              <tr><th scope="row"><span data-l="en">Mode 2</span><span data-l="zh">模态 2</span></th><td id="g2"></td><td id="al2"></td><td id="be2"></td><td id="dec2"></td><td id="om2"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="solution">
+      <h2><span data-l="en">The analytical solution</span><span data-l="zh">解析解</span></h2>
+      <p><span data-l="en">For given <span class="mx"><var>λ</var><sub>1</sub></span>, <span class="mx"><var>λ</var><sub>2</sub></span>, <span class="mx"><var>λ</var><sub>3</sub></span>, <span class="mx"><var>ρ</var></span> and force <span class="mx"><var>F</var></span>, the complete solution takes six steps and nothing but elementary functions. There is no numerical integration, no root finding and no linear system to solve. Here <span class="mx"><var>F</var></span> and all displacements take outward as positive, so a push toward the pier is a negative <span class="mx"><var>F</var></span>; the sliders count that push as positive.</span><span data-l="zh">给定 <span class="mx"><var>λ</var><sub>1</sub></span>、<span class="mx"><var>λ</var><sub>2</sub></span>、<span class="mx"><var>λ</var><sub>3</sub></span>、<span class="mx"><var>ρ</var></span> 和力 <span class="mx"><var>F</var></span>，完整的解只要六步，用到的全是初等函数：不做数值积分，不求根，也不解线性方程组。这里的 <span class="mx"><var>F</var></span> 和位移都以向外为正，压向桥墩的力是负的 <span class="mx"><var>F</var></span>；滑块把这个方向取为正。</span></p>
+      <ol class="steps">
+        <li>
+          <h3><span data-l="en">Coupling constants</span><span data-l="zh">耦合常数</span></h3>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><mi>μ</mi><mo>=</mo><mfrac><mrow><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mspace width="0.1667em"></mspace><msup><mi>ρ</mi><mn>3</mn></msup></mrow><msubsup><mi>λ</mi><mn>1</mn><mn>2</mn></msubsup></mfrac><mo separator="true">,</mo><mspace width="2em"></mspace><mi>κ</mi><mo>=</mo><mo form="prefix" stretchy="false">(</mo><msubsup><mi>λ</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><mn>1</mn><mo form="postfix" stretchy="false">)</mo><mspace width="0.1667em"></mspace><mi>μ</mi><mo separator="true">,</mo><mspace width="2em"></mspace><mi>f</mi><mo>=</mo><mi>π</mi><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mi>F</mi></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>g</mi><mn>1,2</mn></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">[</mo><mspace width="0.1667em"></mspace><mi>κ</mi><mo>+</mo><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mo>±</mo><msqrt><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">(</mo><mi>κ</mi><mo>−</mo><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><msup><mo form="postfix" stretchy="false">)</mo><mn>2</mn></msup><mo>+</mo><mn>4</mn><mi>μ</mi><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup></mrow></msqrt><mtext> </mtext><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">]</mo></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>ω</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mo>−</mo><msub><mi>g</mi><mn>2</mn></msub></mrow><mrow><msub><mi>g</mi><mn>1</mn></msub><mo>−</mo><msub><mi>g</mi><mn>2</mn></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"></mspace><msub><mi>ω</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><msub><mi>g</mi><mn>1</mn></msub><mo>−</mo><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup></mrow><mrow><msub><mi>g</mi><mn>1</mn></msub><mo>−</mo><msub><mi>g</mi><mn>2</mn></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"></mspace><mi>η</mi><mo>=</mo><mfrac><mi>μ</mi><mrow><msub><mi>g</mi><mn>1</mn></msub><mo>−</mo><msub><mi>g</mi><mn>2</mn></msub></mrow></mfrac></mrow></mtd></mtr></mtable></math></div>
+        </li>
+        <li>
+          <h3><span data-l="en">Roots and constants of each mode, <span class="mx"><var>j</var></span> = 1, 2</span><span data-l="zh">每个模态的根和常数，<span class="mx"><var>j</var></span> = 1, 2</span></h3>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>α</mi><mi>j</mi></msub><mo>=</mo><msqrt><mfrac><mrow><msqrt><mrow><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub></mrow></msqrt><mo>−</mo><mn>1</mn></mrow><mn>2</mn></mfrac></msqrt><mo separator="true">,</mo><mspace width="2em"></mspace><msub><mi>β</mi><mi>j</mi></msub><mo>=</mo><msqrt><mfrac><mrow><msqrt><mrow><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub></mrow></msqrt><mo>+</mo><mn>1</mn></mrow><mn>2</mn></mfrac></msqrt></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>p</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><mrow><mi>sinh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>α</mi><mi>j</mi></msub><mi>π</mi><mspace width="0.1667em"></mspace><mrow><mspace width="0.1667em"></mspace><mi>cos</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>β</mi><mi>j</mi></msub><mi>π</mi></mrow><mrow><msup><mi>sinh</mi><mn>2</mn></msup><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>α</mi><mi>j</mi></msub><mi>π</mi><mo>+</mo><msup><mi>sin</mi><mn>2</mn></msup><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>β</mi><mi>j</mi></msub><mi>π</mi></mrow></mfrac></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>q</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><mrow><mi>cosh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>α</mi><mi>j</mi></msub><mi>π</mi><mspace width="0.1667em"></mspace><mrow><mspace width="0.1667em"></mspace><mi>sin</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>β</mi><mi>j</mi></msub><mi>π</mi></mrow><mrow><msup><mi>sinh</mi><mn>2</mn></msup><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>α</mi><mi>j</mi></msub><mi>π</mi><mo>+</mo><msup><mi>sin</mi><mn>2</mn></msup><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>β</mi><mi>j</mi></msub><mi>π</mi></mrow></mfrac></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>a</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>β</mi><mi>j</mi></msub><msub><mi>p</mi><mi>j</mi></msub><mo>+</mo><msub><mi>α</mi><mi>j</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><msqrt><mrow><msub><mi>g</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></msqrt></mfrac><mo separator="true">,</mo><mspace width="2em"></mspace><msub><mi>b</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>β</mi><mi>j</mi></msub><msub><mi>q</mi><mi>j</mi></msub><mo>−</mo><msub><mi>α</mi><mi>j</mi></msub><msub><mi>p</mi><mi>j</mi></msub></mrow><msqrt><mrow><msub><mi>g</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></msqrt></mfrac></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>c</mi><mi>j</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mi>π</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mfrac></mrow></mtd></mtr></mtable></math></div>
+        </li>
+        <li>
+          <h3><span data-l="en">Basis functions, with <span class="mx"><var>x</var> = <var>π</var> − <var>θ</var></span></span><span data-l="zh">基函数，其中 <span class="mx"><var>x</var> = <var>π</var> − <var>θ</var></span></span></h3>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msub><mrow><mi mathvariant="normal">Φ</mi><mspace></mspace></mrow><mi>j</mi></msub></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mrow><mi>cosh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>α</mi><mi>j</mi></msub><mi>x</mi><mspace width="0.1667em"></mspace><mrow><mspace width="0.1667em"></mspace><mi>cos</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>β</mi><mi>j</mi></msub><mi>x</mi></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msub><mrow><mi mathvariant="normal">Ψ</mi><mspace></mspace></mrow><mi>j</mi></msub></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mrow><mi>sinh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>α</mi><mi>j</mi></msub><mi>x</mi><mspace width="0.1667em"></mspace><mrow><mspace width="0.1667em"></mspace><mi>sin</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>β</mi><mi>j</mi></msub><mi>x</mi></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msub><mi>X</mi><mi>j</mi></msub></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mrow><mi>sinh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>α</mi><mi>j</mi></msub><mi>x</mi><mspace width="0.1667em"></mspace><mrow><mspace width="0.1667em"></mspace><mi>cos</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>β</mi><mi>j</mi></msub><mi>x</mi></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msub><mi>Y</mi><mi>j</mi></msub></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mrow><mi>cosh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>α</mi><mi>j</mi></msub><mi>x</mi><mspace width="0.1667em"></mspace><mrow><mspace width="0.1667em"></mspace><mi>sin</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>β</mi><mi>j</mi></msub><mi>x</mi></mrow></mtd></mtr></mtable></math></div>
+        </li>
+        <li>
+          <h3><span data-l="en">Displacements</span><span data-l="zh">位移</span></h3>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>w</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>θ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><msub><mi>a</mi><mi>j</mi></msub><mspace width="0.1667em"></mspace><msub><mrow><mi mathvariant="normal">Φ</mi><mspace></mspace></mrow><mi>j</mi></msub><mo>+</mo><msub><mi>b</mi><mi>j</mi></msub><mspace width="0.1667em"></mspace><msub><mrow><mi mathvariant="normal">Ψ</mi><mspace></mspace></mrow><mi>j</mi></msub><mo>−</mo><msub><mi>c</mi><mi>j</mi></msub></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow><mi>v</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>θ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mi>f</mi><mspace width="0.1667em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>ω</mi><mn>1</mn></msub><msub><mi>w</mi><mn>1</mn></msub><mo>+</mo><msub><mi>ω</mi><mn>2</mn></msub><msub><mi>w</mi><mn>2</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow><mi>u</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>θ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mi>f</mi><mi>η</mi><mspace width="0.1667em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mn>2</mn></msub><mo>−</mo><msub><mi>w</mi><mn>1</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mtd></mtr></mtable></math></div>
+          <p><span data-l="en">The tangential displacements that keep the centre lines inextensible are −<span class="mx"><var>f</var></span>(<span class="mx"><var>ω</var><sub>1</sub><var>W</var><sub>1</sub></span> + <span class="mx"><var>ω</var><sub>2</sub><var>W</var><sub>2</sub></span>) for the outer ring and −<span class="mx"><var>f</var><var>η</var></span>(<span class="mx"><var>W</var><sub>2</sub></span> − <span class="mx"><var>W</var><sub>1</sub></span>) for the inner ring, with</span><span data-l="zh">保证中线不可伸长的切向位移，外环是 −<span class="mx"><var>f</var></span>(<span class="mx"><var>ω</var><sub>1</sub><var>W</var><sub>1</sub></span> + <span class="mx"><var>ω</var><sub>2</sub><var>W</var><sub>2</sub></span>)，内环是 −<span class="mx"><var>f</var><var>η</var></span>(<span class="mx"><var>W</var><sub>2</sub></span> − <span class="mx"><var>W</var><sub>1</sub></span>)，其中</span></p>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>W</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>θ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><msubsup><mo movablelimits="false">∫</mo><mn>0</mn><mi>θ</mi></msubsup><msub><mi>w</mi><mi>j</mi></msub><mspace width="0.1667em"></mspace><mi>d</mi><mi>θ</mi></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mrow></mrow></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mfrac><mrow><msub><mi>q</mi><mi>j</mi></msub><msub><mi>X</mi><mi>j</mi></msub><mo>−</mo><msub><mi>p</mi><mi>j</mi></msub><msub><mi>Y</mi><mi>j</mi></msub></mrow><mrow><msqrt><msub><mi>g</mi><mi>j</mi></msub></msqrt><mspace width="0.1667em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mfrac><mo>+</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>j</mi></msub><msub><mi>X</mi><mi>j</mi></msub><mo>−</mo><msub><mi>q</mi><mi>j</mi></msub><msub><mi>Y</mi><mi>j</mi></msub></mrow><mrow><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub></mrow></mfrac><mo>−</mo><msub><mi>c</mi><mi>j</mi></msub><mspace width="0.1667em"></mspace><mi>θ</mi></mrow></mtd></mtr></mtable></math></div>
+        </li>
+        <li>
+          <h3><span data-l="en">Equivalent stiffness</span><span data-l="zh">等效刚度</span></h3>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><msub><mi>w</mi><mi>j</mi></msub><mo form="prefix" stretchy="false">(</mo><mn>0</mn><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi>β</mi><mi>j</mi></msub><mrow><mi>sinh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>2</mn><msub><mi>α</mi><mi>j</mi></msub><mi>π</mi><mo>+</mo><msub><mi>α</mi><mi>j</mi></msub><mrow><mi>sin</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>2</mn><msub><mi>β</mi><mi>j</mi></msub><mi>π</mi></mrow><mrow><msqrt><mrow><msub><mi>g</mi><mi>j</mi></msub><mo form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><msub><mi>g</mi><mi>j</mi></msub><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">)</mo></mrow></msqrt><mspace width="0.1667em"></mspace><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mrow><mi>cosh</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>2</mn><msub><mi>α</mi><mi>j</mi></msub><mi>π</mi><mo>−</mo><mrow><mi>cos</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>2</mn><msub><mi>β</mi><mi>j</mi></msub><mi>π</mi><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></mfrac><mo>−</mo><msub><mi>c</mi><mi>j</mi></msub></mrow></mtd></mtr><mtr><mtd style="padding-left:0em;padding-right:0em;"><mrow><mi>s</mi><mo>=</mo><mfrac><mi>F</mi><mrow><mi>v</mi><mo form="prefix" stretchy="false">(</mo><mn>0</mn><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">)</mo></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mi>π</mi><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup><mspace width="0.1667em"></mspace><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">[</mo><mspace width="0.1667em"></mspace><msub><mi>ω</mi><mn>1</mn></msub><msub><mi>w</mi><mn>1</mn></msub><mo form="prefix" stretchy="false">(</mo><mn>0</mn><mo form="postfix" stretchy="false">)</mo><mo>+</mo><msub><mi>ω</mi><mn>2</mn></msub><msub><mi>w</mi><mn>2</mn></msub><mo form="prefix" stretchy="false">(</mo><mn>0</mn><mo form="postfix" stretchy="false">)</mo><mspace width="0.1667em"></mspace><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">]</mo></mrow></mfrac></mrow></mtd></mtr></mtable></math></div>
+          <p><span data-l="en">For a prescribed indentation <span class="mx"><var>δ</var></span> = <span class="mx"><var>v</var></span>(0), the force is <span class="mx"><var>F</var></span> = <span class="mx"><var>s</var><var>δ</var></span>.</span><span data-l="zh">给定压入量 <span class="mx"><var>δ</var></span> = <span class="mx"><var>v</var></span>(0) 时，力是 <span class="mx"><var>F</var></span> = <span class="mx"><var>s</var><var>δ</var></span>。</span></p>
+        </li>
+        <li>
+          <h3><span data-l="en">Internal forces</span><span data-l="zh">内力</span></h3>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msub><mi>m</mi><mi>j</mi></msub></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><msqrt><msub><mi>g</mi><mi>j</mi></msub></msqrt><mspace width="0.1667em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>b</mi><mi>j</mi></msub><mspace width="0.1667em"></mspace><msub><mrow><mi mathvariant="normal">Φ</mi><mspace></mspace></mrow><mi>j</mi></msub><mo>−</mo><msub><mi>a</mi><mi>j</mi></msub><mspace width="0.1667em"></mspace><msub><mrow><mi mathvariant="normal">Ψ</mi><mspace></mspace></mrow><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><msub><mi>c</mi><mi>j</mi></msub></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msub><mi>t</mi><mi>j</mi></msub></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><msub><mi>p</mi><mi>j</mi></msub><msub><mi>X</mi><mi>j</mi></msub><mo>+</mo><msub><mi>q</mi><mi>j</mi></msub><msub><mi>Y</mi><mi>j</mi></msub></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msub><mi>n</mi><mi>j</mi></msub></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mo form="prefix" stretchy="false">−</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>α</mi><mi>j</mi></msub><msub><mi>p</mi><mi>j</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><msub><mi>q</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><msub><mrow><mi mathvariant="normal">Φ</mi><mspace></mspace></mrow><mi>j</mi></msub><mo>−</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>α</mi><mi>j</mi></msub><msub><mi>q</mi><mi>j</mi></msub><mo>−</mo><msub><mi>β</mi><mi>j</mi></msub><msub><mi>p</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><msub><mrow><mi mathvariant="normal">Ψ</mi><mspace></mspace></mrow><mi>j</mi></msub></mrow></mtd></mtr></mtable></math></div>
+          <p><span data-l="en">Bending moment, shear force and axial force of the outer ring:</span><span data-l="zh">外环的弯矩、剪力和轴力：</span></p>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msup><mi>M</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mfrac><mi>f</mi><mrow><mn>2</mn><mi>π</mi><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup></mrow></mfrac><mspace width="0.1667em"></mspace><mo form="prefix" stretchy="false">(</mo><msub><mi>ω</mi><mn>1</mn></msub><msub><mi>m</mi><mn>1</mn></msub><mo>+</mo><msub><mi>ω</mi><mn>2</mn></msub><msub><mi>m</mi><mn>2</mn></msub><mo form="postfix" stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msup><mi>Q</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mfrac><mi>f</mi><mrow><mn>2</mn><mi>π</mi><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup></mrow></mfrac><mspace width="0.1667em"></mspace><mo form="prefix" stretchy="false">(</mo><msub><mi>ω</mi><mn>1</mn></msub><msub><mi>t</mi><mn>1</mn></msub><mo>+</mo><msub><mi>ω</mi><mn>2</mn></msub><msub><mi>t</mi><mn>2</mn></msub><mo form="postfix" stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><msup><mi>N</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mo form="prefix" stretchy="false">−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">[</mo><mspace width="0.1667em"></mspace><mi>v</mi><mo>−</mo><mi>u</mi><mo>+</mo><mfrac><mi>f</mi><msubsup><mi>λ</mi><mn>3</mn><mn>2</mn></msubsup></mfrac><mspace width="0.1667em"></mspace><mo form="prefix" stretchy="false">(</mo><msub><mi>ω</mi><mn>1</mn></msub><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>ω</mi><mn>2</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo form="postfix" stretchy="false">)</mo><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">]</mo></mrow></mtd></mtr></mtable></math></div>
+          <p><span data-l="en">and of the inner ring:</span><span data-l="zh">内环的弯矩、剪力和轴力：</span></p>
+          <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mtable displaystyle="true" class="tml-jot"><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mi>M</mi></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mfrac><mrow><mi>ρ</mi><mi>f</mi></mrow><mrow><mn>2</mn><mi>π</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>g</mi><mn>1</mn></msub><mo>−</mo><msub><mi>g</mi><mn>2</mn></msub><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">)</mo></mrow></mfrac><mspace width="0.1667em"></mspace><mo form="prefix" stretchy="false">(</mo><msub><mi>m</mi><mn>2</mn></msub><mo>−</mo><msub><mi>m</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mi>Q</mi></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mfrac><mi>f</mi><mrow><mn>2</mn><mi>π</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>g</mi><mn>1</mn></msub><mo>−</mo><msub><mi>g</mi><mn>2</mn></msub><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">)</mo></mrow></mfrac><mspace width="0.1667em"></mspace><mo form="prefix" stretchy="false">(</mo><msub><mi>t</mi><mn>2</mn></msub><mo>−</mo><msub><mi>t</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo></mrow></mtd></mtr><mtr><mtd class="tml-right" style="padding-left:0em;padding-right:0em;"><mi>N</mi></mtd><mtd class="tml-left" style="padding-left:0em;padding-right:0em;"><mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">[</mo><mspace width="0.1667em"></mspace><mi>v</mi><mo>−</mo><mo form="prefix" stretchy="false">(</mo><msubsup><mi>λ</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><mn>1</mn><mo form="postfix" stretchy="false">)</mo><mspace width="0.1667em"></mspace><mi>u</mi><mo>−</mo><mfrac><mi>f</mi><mrow><msub><mi>g</mi><mn>1</mn></msub><mo>−</mo><msub><mi>g</mi><mn>2</mn></msub></mrow></mfrac><mspace width="0.1667em"></mspace><mo form="prefix" stretchy="false">(</mo><msub><mi>n</mi><mn>2</mn></msub><mo>−</mo><msub><mi>n</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo><mo fence="true" symmetric="true" minsize="1.8em" maxsize="1.8em">]</mo></mrow></mtd></mtr></mtable></math></div>
+          <p><span data-l="en">Forces are in units of <span class="mx">2<var>π</var><var>k</var>′(<var>R</var><sub>2</sub>−<var>R</var><sub>1</sub>)</span>, moments in that unit times <span class="mx"><var>R</var><sub>2</sub></span>.</span><span data-l="zh">力以 <span class="mx">2<var>π</var><var>k</var>′(<var>R</var><sub>2</sub>−<var>R</var><sub>1</sub>)</span> 为单位，弯矩再乘 <span class="mx"><var>R</var><sub>2</sub></span>。</span></p>
+        </li>
+      </ol>
+
+      <p class="checked"><span data-l="en">This solution was checked point by point across the whole slider range against a re-implementation of the algorithm in the thesis appendix (relative difference below 10<sup>−8</sup>), against an independent numerical solution of the boundary-value problem, and against global force balance. For <span class="mx"><var>n</var></span> rings the same steps apply once the <span class="mx"><var>n</var></span> eigenvalues of an <span class="mx"><var>n</var></span>×<span class="mx"><var>n</var></span> tridiagonal <span class="mx"><var>G</var></span> are known.</span><span data-l="zh">这组解在整个滑块范围内与按论文附录算法重写的程序逐点比对过（相对差别小于 10<sup>−8</sup>），并用独立的数值边值解和整体力平衡验证过。<span class="mx"><var>n</var></span> 层环的做法相同：<span class="mx"><var>G</var></span> 换成 <span class="mx"><var>n</var></span>×<span class="mx"><var>n</var></span> 的三对角矩阵，求出它的 <span class="mx"><var>n</var></span> 个特征值即可。</span></p>
+
+      <div class="live">
+        <h3><span data-l="en">Printed for the current sliders</span><span data-l="zh">按当前参数打印出来</span></h3>
+        <p><span data-l="en">The sliders now give <span class="mx"><var>F</var></span> = <span class="solF"></span> (outward positive) and <span class="mx"><var>s</var></span> = <span class="solS"></span>. With <span class="mx"><var>x</var> = <var>π</var> − <var>θ</var></span>, the eight curves drawn on this page are exactly these eight expressions. Numbers are shown to four significant digits; the copied text carries ten.</span><span data-l="zh">滑块当前给出 <span class="mx"><var>F</var></span> = <span class="solF"></span>（向外为正），<span class="mx"><var>s</var></span> = <span class="solS"></span>。记 <span class="mx"><var>x</var> = <var>π</var> − <var>θ</var></span>，页面上画的八条曲线就是下面这八个式子。这里显示四位有效数字，复制出的文本保留十位。</span></p>
+        <div class="solns">
+          <figure class="soln"><figcaption><span data-l="en">Radial displacement, outer ring</span><span data-l="zh">径向位移，外环</span></figcaption><div id="solnV"></div></figure>
+          <figure class="soln"><figcaption><span data-l="en">Radial displacement, inner ring</span><span data-l="zh">径向位移，内环</span></figcaption><div id="solnU"></div></figure>
+          <figure class="soln"><figcaption><span data-l="en">Bending moment, outer ring</span><span data-l="zh">弯矩，外环</span></figcaption><div id="solnMv"></div></figure>
+          <figure class="soln"><figcaption><span data-l="en">Bending moment, inner ring</span><span data-l="zh">弯矩，内环</span></figcaption><div id="solnMu"></div></figure>
+          <figure class="soln"><figcaption><span data-l="en">Shear force, outer ring</span><span data-l="zh">剪力，外环</span></figcaption><div id="solnQv"></div></figure>
+          <figure class="soln"><figcaption><span data-l="en">Shear force, inner ring</span><span data-l="zh">剪力，内环</span></figcaption><div id="solnQu"></div></figure>
+          <figure class="soln"><figcaption><span data-l="en">Axial force, outer ring</span><span data-l="zh">轴力，外环</span></figcaption><div id="solnNv"></div></figure>
+          <figure class="soln"><figcaption><span data-l="en">Axial force, inner ring</span><span data-l="zh">轴力，内环</span></figcaption><div id="solnNu"></div></figure>
+        </div>
+        <p class="copyrow"><button type="button" class="chip" id="copySol"><span data-l="en">Copy all eight as text</span><span data-l="zh">把八个式子复制成文本</span></button><span id="copyMsg" role="status"></span></p>
+        <textarea id="solText" readonly hidden rows="12" data-aria-en="The eight expressions as plain text" data-aria-zh="八个式子的纯文本"></textarea>
+        <p><span data-l="en">The constants of steps 1 and 2 behind these numbers:</span><span data-l="zh">这些数背后第 1、2 步的常数：</span></p>
+        <div class="scroll">
+          <table data-aria-en="Constants of the solution for the current sliders" data-aria-zh="当前参数下解的常数">
+            <thead><tr><th scope="col"></th><th scope="col"><span class="mx"><var>g</var></span></th><th scope="col"><span class="mx"><var>α</var></span></th><th scope="col"><span class="mx"><var>β</var></span></th><th scope="col"><span class="mx"><var>p</var></span></th><th scope="col"><span class="mx"><var>q</var></span></th><th scope="col"><span class="mx"><var>a</var></span></th><th scope="col"><span class="mx"><var>b</var></span></th><th scope="col"><span class="mx"><var>c</var></span></th><th scope="col"><span class="mx"><var>ω</var></span></th></tr></thead>
+            <tbody id="constRows"></tbody>
+          </table>
+        </div>
+        <p id="solScal" style="margin-top:10px"></p>
+      </div>
+
+    </section>
+
+    <footer class="source">
+      <p><span data-l="en">Model and equations: Xiaoxiao Zhang, <cite>Elastic behavior of double-rings-on-foundation</cite>, bachelor's thesis, March 2013.</span><span data-l="zh">模型和方程出自 Xiaoxiao Zhang 的本科毕业设计 <cite>Elastic behavior of double-rings-on-foundation</cite>（2013 年 3 月）。</span></p>
+      <p><span data-l="en">Single ring on a foundation: Fenghua Zhou, T. X. Yu, Liming Yang, <cite>Elastic behavior of ring-on-foundation</cite>, International Journal of Mechanical Sciences, 2011.</span><span data-l="zh">单环地基模型见 Fenghua Zhou, T. X. Yu, Liming Yang, <cite>Elastic behavior of ring-on-foundation</cite>, International Journal of Mechanical Sciences, 2011。</span></p>
+    </footer>
+  </main>
+</div>
+
+<script>
+/* Double rings on elastic foundation: closed-form solution by modal decoupling.
+ *
+ * With U = (u', v')^T the thesis equations (36)-(37) read
+ *     (D^4 + 2 D^2 + 1) U + G U = 0,   G = [[ (l2^2+1) mu, -mu ], [ -l3^2, l3^2 ]],
+ *     mu = l3^2 rho^3 / l1^2 = k' R1^3 / (E I),  rho = R1/R2.
+ * G has two real eigenvalues g1 > g2 > 0. In modal coordinates every boundary
+ * condition decouples too, so each mode is a single ring on a foundation with
+ * lambda^2 = g, whose response to unit (w' + w''')(0) = 1 is
+ *     w(theta; g) = -Im[ cosh(r(pi-theta)) / (r sinh(r pi)) ] / sqrt(g) - 1/(pi (1+g)),
+ *     r = alpha + i beta,  r^2 = -1 + i sqrt(g).
+ * Sign convention inside this file follows the thesis (outward positive).
+ */
+var Ring = (function () {
+  "use strict";
+  var PI = Math.PI;
+
+  /* ---- one mode: constants that do not depend on theta ---- */
+  function mode(g) {
+    var sq = Math.sqrt(1 + g);
+    var al2 = g / (2 * (sq + 1));            // (sqrt(1+g) - 1) / 2 without cancellation
+    var al = Math.sqrt(al2);
+    var be = Math.sqrt((sq + 1) / 2);
+    var dbe = al2 / (be + 1);                // beta - 1, accurate for small g
+    var e1 = Math.exp(-2 * PI * al);
+    var s1 = Math.sin(PI * dbe);
+    var denRe = -Math.expm1(-2 * PI * al) + e1 * 2 * s1 * s1;   // 1 - e^{-2 r pi}
+    var denIm = e1 * Math.sin(2 * PI * dbe);
+    var dn = denRe * denRe + denIm * denIm;
+    var rr = al * al + be * be;              // |r|^2 = sqrt(1+g)
+    return {
+      g: g, sg: Math.sqrt(g), al: al, be: be,
+      idRe: denRe / dn, idIm: -denIm / dn,   // 1/den
+      irRe: al / rr, irIm: -be / rr,         // 1/r
+      ir2Re: -1 / (1 + g), ir2Im: -Math.sqrt(g) / (1 + g),   // 1/r^2 = 1/(-1 + i sqrt g)
+      c0: 1 / (PI * (1 + g))
+    };
+  }
+
+  /* ---- kernels of one mode at angle t (0..pi); writes into out[0..4] ----
+   * out[0] = w            deflection
+   * out[1] = w + w''      bending-moment kernel
+   * out[2] = w' + w'''    shear kernel
+   * out[3] = w'' + w''''  part of the axial-force kernel
+   * out[4] = int_0^t w    (minus the tangential displacement)            */
+  function kern(m, t, out) {
+    var a = m.al, b = m.be;
+    var e = Math.exp(-a * t), pr = e * Math.cos(b * t), pi_ = -e * Math.sin(b * t);
+    var t2 = 2 * PI - t, e2 = Math.exp(-a * t2), mr = e2 * Math.cos(b * t2), mi = -e2 * Math.sin(b * t2);
+    // ch = (ep + em)/den, sh = (ep - em)/den
+    var cr = pr + mr, ci = pi_ + mi, sr = pr - mr, si = pi_ - mi;
+    var chR = cr * m.idRe - ci * m.idIm, chI = cr * m.idIm + ci * m.idRe;
+    var shR = sr * m.idRe - si * m.idIm, shI = sr * m.idIm + si * m.idRe;
+    // ch / r
+    var qR = chR * m.irRe - chI * m.irIm, qI = chR * m.irIm + chI * m.irRe;
+    out[0] = -qI / m.sg - m.c0;
+    out[1] = -qR - m.c0;
+    out[2] = shR;
+    out[3] = -(a * chR - b * chI);
+    // (sh - 1) / r^2
+    var dR = shR - 1, dI = shI;
+    out[4] = (dR * m.ir2Im + dI * m.ir2Re) / m.sg - m.c0 * t;
+    return out;
+  }
+
+  /* ---- the 2x2 coupling: eigenvalues, weights ---- */
+  function modal(l1, l2, l3, rho) {
+    var mu = l3 * l3 * rho * rho * rho / (l1 * l1);
+    var a1 = l2 * l2 * mu, b1 = mu, a2 = l3 * l3;
+    var tr = a1 + b1 + a2;
+    var d0 = a1 + b1 - a2;
+    var disc = Math.sqrt(d0 * d0 + 4 * a2 * b1);
+    var g1 = (tr + disc) / 2;
+    var g2 = a1 * a2 / g1;
+    // (g1 - a2)(a2 - g2) = a2 b1 : take the larger factor directly, the other from the product
+    var hi, lo;               // hi = g1 - a2, lo = a2 - g2
+    if (d0 >= 0) { hi = (disc + d0) / 2; lo = a2 * b1 / hi; }
+    else { lo = (disc - d0) / 2; hi = a2 * b1 / lo; }
+    return {
+      mu: mu, a1: a1, b1: b1, a2: a2, g1: g1, g2: g2, disc: disc,
+      w1: lo / disc,          // weight of mode 1 in the outer ring
+      w2: hi / disc,          // weight of mode 2 in the outer ring
+      cu: b1 / disc,          // inner ring: u = f cu (w(g2) - w(g1))
+      m1: mode(g1), m2: mode(g2)
+    };
+  }
+
+  var k1 = new Float64Array(5), k2 = new Float64Array(5);
+
+  /* compliance v(0)/F and stiffness s = F / v(0) */
+  function stiffness(l1, l2, l3, rho) {
+    var M = modal(l1, l2, l3, rho);
+    kern(M.m1, 0, k1); kern(M.m2, 0, k2);
+    return 1 / (PI * l3 * l3 * (M.w1 * k1[0] + M.w2 * k2[0]));
+  }
+
+  /* Full field on n+1 equally spaced angles in [0, pi].
+   * F is the thesis non-dimensional force (outward positive).
+   * Forces are in units of 2 pi k'(R2-R1); moments in that unit times R2.   */
+  function solve(l1, l2, l3, rho, F, n) {
+    var M = modal(l1, l2, l3, rho);
+    var N = n + 1, f = PI * l3 * l3 * F;
+    var o = {
+      modal: M, n: n, F: F,
+      theta: new Float64Array(N),
+      u: new Float64Array(N), v: new Float64Array(N),        // radial displacement / (R2-R1)
+      tu: new Float64Array(N), tv: new Float64Array(N),      // tangential displacement / (R2-R1)
+      Mu: new Float64Array(N), Mv: new Float64Array(N),      // bending moment
+      Qu: new Float64Array(N), Qv: new Float64Array(N),      // shear force
+      Nu: new Float64Array(N), Nv: new Float64Array(N),      // axial force
+      v1: new Float64Array(N), v2: new Float64Array(N),      // modal parts of v
+      u1: new Float64Array(N), u2: new Float64Array(N)       // modal parts of u
+    };
+    var c2 = 1 / (2 * PI), l32 = l3 * l3, iw = 1 / M.disc;   // cu / mu = 1/disc
+    for (var i = 0; i < N; i++) {
+      var t = PI * i / n;
+      kern(M.m1, t, k1); kern(M.m2, t, k2);
+      o.theta[i] = t;
+      var v1 = f * M.w1 * k1[0], v2 = f * M.w2 * k2[0];
+      var u1 = -f * M.cu * k1[0], u2 = f * M.cu * k2[0];
+      o.v1[i] = v1; o.v2[i] = v2; o.u1[i] = u1; o.u2[i] = u2;
+      var v = v1 + v2, u = u1 + u2;
+      o.v[i] = v; o.u[i] = u;
+      o.tv[i] = -f * (M.w1 * k1[4] + M.w2 * k2[4]);
+      o.tu[i] = -f * M.cu * (k2[4] - k1[4]);
+      // outer ring: divide by l3^2 ; inner ring: divide by mu  (cu/mu = 1/disc)
+      o.Mv[i] = c2 * f * (M.w1 * k1[1] + M.w2 * k2[1]) / l32;
+      o.Qv[i] = c2 * f * (M.w1 * k1[2] + M.w2 * k2[2]) / l32;
+      o.Mu[i] = c2 * rho * f * iw * (k2[1] - k1[1]);
+      o.Qu[i] = c2 * f * iw * (k2[2] - k1[2]);
+      o.Nv[i] = c2 * (-(v - u) - f * (M.w1 * k1[3] + M.w2 * k2[3]) / l32);
+      o.Nu[i] = c2 * (-(l2 * l2 + 1) * u + v - f * iw * (k2[3] - k1[3]));
+    }
+    o.s = F / o.v[0];
+    return o;
+  }
+
+  /* The same solution in real elementary functions, exactly as printed on the page. With x = pi - theta,
+   *   Phi_j = cosh(al_j x) cos(be_j x),  Psi_j = sinh(al_j x) sin(be_j x),
+   *   X_j   = sinh(al_j x) cos(be_j x),  Y_j   = cosh(al_j x) sin(be_j x),
+   *   w_j = a_j Phi_j + b_j Psi_j - c_j,   v = f (om1 w_1 + om2 w_2),   u = f eta (w_2 - w_1).
+   * Returns every constant, and for each plotted quantity its five coefficients on
+   * (Phi_1, Psi_1, Phi_2, Psi_2, 1); the two shear forces are on (X_1, Y_1, X_2, Y_2, 1) instead. */
+  function real(l1, l2, l3, rho, F) {
+    var M = modal(l1, l2, l3, rho), l32 = l3 * l3, f = PI * l32 * F;
+    function consts(m) {
+      var E = Math.exp(-PI * m.al), E2 = E * E;
+      var dbe = m.al * m.al / (m.be + 1);                    // beta - 1
+      var sb = -Math.sin(PI * dbe), cb = -Math.cos(PI * dbe);  // sin(beta pi), cos(beta pi)
+      var one = -Math.expm1(-2 * PI * m.al);                 // 1 - E^2
+      var D = one * one + 4 * E2 * sb * sb;
+      var p = 2 * E * one * cb / D, q = 2 * E * (1 + E2) * sb / D;
+      var rt = Math.sqrt(m.g * (1 + m.g)), a = (m.be * p + m.al * q) / rt, b = (m.be * q - m.al * p) / rt;
+      return {
+        g: m.g, al: m.al, be: m.be, p: p, q: q, a: a, b: b, c: m.c0,
+        m: [m.sg * b, -m.sg * a],                                   // m_j on (Phi, Psi); its constant is -c
+        t: [p, q],                                                  // t_j on (X, Y)
+        n: [-(m.al * p + m.be * q), -(m.al * q - m.be * p)]         // n_j on (Phi, Psi)
+      };
+    }
+    var c1 = consts(M.m1), c2 = consts(M.m2), w1 = M.w1, w2 = M.w2, eta = M.cu;
+    c1.om = w1; c2.om = w2;
+    var K = f / (2 * PI * l32), L = f / (2 * PI * M.disc), h = 1 / (2 * PI), k2 = l2 * l2 + 1;
+    var V = [f * w1 * c1.a, f * w1 * c1.b, f * w2 * c2.a, f * w2 * c2.b, -f * (w1 * c1.c + w2 * c2.c)];
+    var U = [-f * eta * c1.a, -f * eta * c1.b, f * eta * c2.a, f * eta * c2.b, f * eta * (c1.c - c2.c)];
+    var nv = [w1 * c1.n[0], w1 * c1.n[1], w2 * c2.n[0], w2 * c2.n[1], 0];        // om1 n_1 + om2 n_2
+    var nu = [-c1.n[0], -c1.n[1], c2.n[0], c2.n[1], 0];                          // n_2 - n_1
+    var Nv = [], Nu = [];
+    for (var i = 0; i < 5; i++) {
+      Nv.push(-h * (V[i] - U[i] + f / l32 * nv[i]));
+      Nu.push(h * (V[i] - k2 * U[i] - f / M.disc * nu[i]));
+    }
+    return {
+      mu: M.mu, kappa: M.a1 + M.b1, eta: eta, f: f, F: F, modes: [c1, c2],
+      V: V, U: U,
+      Mv: [K * w1 * c1.m[0], K * w1 * c1.m[1], K * w2 * c2.m[0], K * w2 * c2.m[1], -K * (w1 * c1.c + w2 * c2.c)],
+      Qv: [K * w1 * c1.t[0], K * w1 * c1.t[1], K * w2 * c2.t[0], K * w2 * c2.t[1], 0],
+      Nv: Nv,
+      Mu: [-rho * L * c1.m[0], -rho * L * c1.m[1], rho * L * c2.m[0], rho * L * c2.m[1], rho * L * (c1.c - c2.c)],
+      Qu: [-L * c1.t[0], -L * c1.t[1], L * c2.t[0], L * c2.t[1], 0],
+      Nu: Nu
+    };
+  }
+
+  /* value at angle t of a quantity given by its five coefficients; shear = true for the (X, Y) basis */
+  function evalReal(r, co, t, shear) {
+    var x = PI - t, s = co[4];
+    for (var j = 0; j < 2; j++) {
+      var m = r.modes[j], ch = Math.cosh(m.al * x), sh = Math.sinh(m.al * x), c = Math.cos(m.be * x), sn = Math.sin(m.be * x);
+      s += shear ? co[2 * j] * sh * c + co[2 * j + 1] * ch * sn : co[2 * j] * ch * c + co[2 * j + 1] * sh * sn;
+    }
+    return s;
+  }
+
+  return { mode: mode, kern: kern, modal: modal, stiffness: stiffness, solve: solve, real: real, evalReal: evalReal };
+})();
+if (typeof module !== "undefined") module.exports = Ring;
+</script>
+<script>
+/* Tiny math-label notation shared by the build step and the page.
+ * Letters (Latin/Greek) become italic variables, _x a subscript, ^x a superscript, ' a prime. */
+var MX = (function () {
+  "use strict";
+  var SUB = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
+  var SUP = { "2": "²", "3": "³", "4": "⁴" };
+  function isVar(c) { return /[A-Za-zα-ωΑ-Ω]/.test(c); }
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function tokens(src) {
+    var out = [], i = 0;
+    while (i < src.length) {
+      var c = src[i];
+      if ((c === "_" || c === "^") && i + 1 < src.length) { out.push({ t: c === "_" ? "sub" : "sup", s: src[i + 1] }); i += 2; }
+      else if (c === "'") { out.push({ t: "txt", s: "′" }); i++; }
+      else if (isVar(c)) { out.push({ t: "var", s: c }); i++; }
+      else { out.push({ t: "txt", s: c }); i++; }
+    }
+    return out;
+  }
+  function html(src) {
+    return '<span class="mx">' + tokens(src).map(function (k) {
+      if (k.t === "var") return "<var>" + esc(k.s) + "</var>";
+      if (k.t === "sub") return "<sub>" + esc(k.s) + "</sub>";
+      if (k.t === "sup") return "<sup>" + esc(k.s) + "</sup>";
+      return esc(k.s);
+    }).join("") + "</span>";
+  }
+  function svg(src) {
+    return tokens(src).map(function (k) {
+      if (k.t === "var") return '<tspan class="var">' + esc(k.s) + "</tspan>";
+      if (k.t === "sub") return SUB[k.s] || esc(k.s);
+      if (k.t === "sup") return SUP[k.s] || esc(k.s);
+      return esc(k.s);
+    }).join("");
+  }
+  return { html: html, svg: svg };
+})();
+if (typeof module !== "undefined") module.exports = MX;
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+  var PI = Math.PI, N = 180;
+  var LIM = { l1: [0.1, 20], l2: [0.1, 20], l3: [0.1, 50], rho: [0.5, 0.9], delta: [0, 0.6], force: [0, 0.3] };
+  var state = { l1: 1, l2: 1, l3: 5, rho: 0.6, mode: "disp", delta: 0.5, force: 0.07, lang: "en" };
+  var PRESETS = {
+    dent: { l1: 10, l2: 10, l3: 50 },
+    shift: { l1: 10, l2: 10, l3: 0.1 },
+    pinned: { l1: 10, l2: 16, l3: 0.5 },
+    together: { l1: 10, l2: 0.1, l3: 0.5 },
+    lam1: { l1: 0.2, l2: 0.3, l3: 50 }
+  };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- the two languages: static text lives in the markup, the rest is here ---------- */
+  var TXT = {
+    en: {
+      title: "Double-Ring Analytical Solution",
+      planAria: "Plan view of the device: the pier in the centre, then the inner springs, the inner ring, the outer springs and the outer ring. A ship strikes the outer ring from the right, at θ = 0°.",
+      shipAria: "Indentation. Drag, or use the left and right arrow keys.",
+      shipValue: "indentation ",
+      hint: "Drag the bow to change the indentation.",
+      big: function (d, k) { return "In the linear model the indentation is now " + d + " times the ring gap, far beyond small deflections. The drawing is scaled down to 1/" + k + "."; },
+      force: "Impact force", dent: "Indentation", unit: "in units of ",
+      loadDisp: "indentation", loadForce: "impact force",
+      outer: "Outer", inner: "Inner",
+      panels: [["Radial displacement", "Displ."], ["Bending moment", "Moment"], ["Shear force", "Shear"], ["Axial force", "Axial"]],
+      impact: "impact point", far: "far side",
+      forcesAria: function (v, u) { return "Radial displacement, bending moment, shear force and axial force of both rings from θ = 0° to 180°. At the impact point the outer ring moves " + v + " and the inner ring " + u + "."; },
+      bound: "upper bound 0.5",
+      stiffAria: function (s) { return "Equivalent stiffness s against λ₁, λ₂ and λ₃, one curve each, on logarithmic axes. Current s = " + s + "."; },
+      re: "Re", im: "Im",
+      eigAria: function (a1, b1, a2, b2) { return "The eight characteristic roots in the complex plane: ±" + a1 + " ± " + b1 + "i for mode 1 and ±" + a2 + " ± " + b2 + "i for mode 2."; },
+      modes: [["Mode 1", "rings opposed"], ["Mode 2", "rings together"]], sum: "Sum",
+      modalAria: "The radial displacement split into its two modes: the rings move against each other in mode 1 and together in mode 2.",
+      over: "over 180°", mode: "Mode ", comma: ", ",
+      copied: "Copied.", copyShown: "Copying is blocked here. The text is below: select it and copy."
+    },
+    zh: {
+      title: "弹性地基上双环的解析解",
+      planAria: "装置俯视图：中心是桥墩，向外依次是内层弹簧、内环、外层弹簧、外环。船从右侧沿 θ = 0° 方向撞上外环。",
+      shipAria: "压入量，可拖动，也可用左右方向键。",
+      shipValue: "压入量 ",
+      hint: "拖动船头改变压入量。",
+      big: function (d, k) { return "按线性模型，压入量已是两环间距的 " + d + " 倍，远超小变形假设。图中的变形缩小到 1/" + k + " 绘制。"; },
+      force: "撞击力", dent: "压入量", unit: "单位 ",
+      loadDisp: "压入量", loadForce: "撞击力",
+      outer: "外环", inner: "内环",
+      panels: [["径向位移", "位移"], ["弯矩", "弯矩"], ["剪力", "剪力"], ["轴力", "轴力"]],
+      impact: "撞击点", far: "背面",
+      forcesAria: function (v, u) { return "内环和外环沿 θ 从 0° 到 180° 的径向位移、弯矩、剪力和轴力。撞击点外环位移 " + v + "，内环 " + u + "。"; },
+      bound: "上限 0.5",
+      stiffAria: function (s) { return "等效刚度 s 分别随 λ₁、λ₂、λ₃ 变化的三条曲线，对数坐标。当前 s = " + s + "。"; },
+      re: "实部", im: "虚部",
+      eigAria: function (a1, b1, a2, b2) { return "八个特征根在复平面上的位置：模态 1 为 ±" + a1 + " ± " + b1 + "i，模态 2 为 ±" + a2 + " ± " + b2 + "i。"; },
+      modes: [["模态 1", "两环反向"], ["模态 2", "两环同向"]], sum: "合计",
+      modalAria: "径向位移拆成两个模态：模态 1 中两环反向，模态 2 中两环同向。",
+      over: "超过半圈", mode: "模态 ", comma: "，",
+      copied: "已复制。", copyShown: "这里不允许直接复制。文本在下面，选中后复制。"
+    }
+  };
+  function T(k) { return TXT[state.lang][k]; }
+
+  /* derived quantities, refreshed by compute() */
+  var S = 0, Fpush = 0, dpush = 0, follow = 0, sol = null, curves = {}, drawK = 1;
+  var kA = new Float64Array(5), kB = new Float64Array(5);
+
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+
+  /* ---------- number formatting ---------- */
+  var SUPS = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  function fmt(x, sig, exact) {      // exact: keep tiny magnitudes instead of calling them zero
+    sig = sig || 3;
+    if (!isFinite(x)) return "–";
+    var a = Math.abs(x), s;
+    if (a < (exact ? 1e-300 : 1e-10)) return "0";
+    if (a >= 1e5 || a < 1e-3) {
+      var e = Math.floor(Math.log10(a) + 1e-12), m = (a / Math.pow(10, e)).toFixed(sig - 1);
+      if (parseFloat(m) >= 10) { m = (1).toFixed(sig - 1); e += 1; }
+      s = m + "×10" + String(e).split("").map(function (c) { return SUPS[c]; }).join("");
+    } else {
+      var d = Math.max(0, sig - 1 - Math.floor(Math.log10(a) + 1e-12));
+      s = a.toFixed(Math.min(d, 8));
+    }
+    return (x < 0 ? "−" : "") + s;
+  }
+  function niceTicks(lo, hi, n) {
+    var span = hi - lo, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    var step = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, t = [];
+    for (var k = Math.ceil(lo / step - 1e-9); k * step <= hi + step * 1e-9; k++) t.push(k * step);
+    return { step: step, ticks: t };
+  }
+  function tickFmt(v, step) {
+    if (Math.abs(v) < step * 1e-6) return "0";
+    var d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    return (v < 0 ? "−" : "") + Math.abs(v).toFixed(Math.min(d, 8));
+  }
+
+  /* ---------- the model ---------- */
+  function compute() {
+    var l1 = state.l1, l2 = state.l2, l3 = state.l3, rho = state.rho;
+    S = Ring.stiffness(l1, l2, l3, rho);
+    if (state.mode === "disp") { dpush = state.delta; Fpush = S * dpush; }
+    else { Fpush = state.force; dpush = Fpush / S; }
+    sol = Ring.solve(l1, l2, l3, rho, -Fpush, N);      // thesis sign: outward positive
+    var M = sol.modal;
+    Ring.kern(M.m1, 0, kA); Ring.kern(M.m2, 0, kB);
+    follow = M.cu * (kB[0] - kA[0]) / (M.w1 * kA[0] + M.w2 * kB[0]);
+    ["l1", "l2", "l3"].forEach(function (key) {
+      var lo = Math.log10(LIM[key][0]), hi = Math.log10(LIM[key][1]), n = 60, xs = [], ss = [];
+      for (var i = 0; i <= n; i++) {
+        var p = { l1: l1, l2: l2, l3: l3 };
+        p[key] = Math.pow(10, lo + (hi - lo) * i / n);
+        xs.push(p[key]); ss.push(Ring.stiffness(p.l1, p.l2, p.l3, rho));
+      }
+      curves[key] = { xs: xs, ss: ss };
+    });
+  }
+
+  /* ---------- plan view (the hero figure) ---------- */
+  var CX = 190, CY = 180, R2U = 125, TICK_R = 150;
+  var cosT = new Float64Array(N + 1), sinT = new Float64Array(N + 1);
+  for (var ii = 0; ii <= N; ii++) { cosT[ii] = Math.cos(PI * ii / N); sinT[ii] = Math.sin(PI * ii / N); }
+  var plan = $("plan"), probeIdx = null;
+
+  function initPlan() {
+    var s = "";
+    for (var k = 2; k <= 22; k++) {
+      var a = k * 15 * PI / 180, major = k % 6 === 0, r2 = TICK_R + (major ? 8 : 4);
+      s += '<line x1="' + (CX + TICK_R * Math.cos(a)).toFixed(1) + '" y1="' + (CY - TICK_R * Math.sin(a)).toFixed(1) +
+        '" x2="' + (CX + r2 * Math.cos(a)).toFixed(1) + '" y2="' + (CY - r2 * Math.sin(a)).toFixed(1) + '"/>';
+    }
+    s += '<text class="tk" x="' + CX + '" y="' + (CY - TICK_R - 13) + '" text-anchor="middle">90°</text>' +
+      '<text class="tk" x="' + (CX - TICK_R - 12) + '" y="' + (CY + 4) + '" text-anchor="end">180°</text>' +
+      '<text class="tk" x="' + CX + '" y="' + (CY + TICK_R + 21) + '" text-anchor="middle">270°</text>';
+    $("planTicks").innerHTML = s;
+  }
+
+  function zig(p, q) {
+    var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ux = dx / L, uy = dy / L, lead = L * 0.2, span = L - 2 * lead, n = 7, amp = Math.min(2.4, L * 0.11);
+    var d = "M" + p[0].toFixed(1) + "," + p[1].toFixed(1) + "L" + (p[0] + ux * lead).toFixed(1) + "," + (p[1] + uy * lead).toFixed(1);
+    for (var j = 0; j < n; j++) {
+      var f = lead + span * (j + 0.5) / n, sg = j % 2 ? -amp : amp;
+      d += "L" + (p[0] + ux * f - uy * sg).toFixed(1) + "," + (p[1] + uy * f + ux * sg).toFixed(1);
+    }
+    return d + "L" + (q[0] - ux * lead).toFixed(1) + "," + (q[1] - uy * lead).toFixed(1) + "L" + q[0].toFixed(1) + "," + q[1].toFixed(1);
+  }
+
+  function renderPlan() {
+    var rho = state.rho, R1 = rho * R2U, RP = 0.4 * R1, D0 = (1 - rho) * R2U;
+    var mx = 0, i;
+    for (i = 0; i <= N; i++) mx = Math.max(mx, Math.abs(sol.v[i]), Math.abs(sol.u[i]));
+    drawK = mx > 0.8 ? 0.8 / mx : 1;
+    var D = D0 * drawK;
+    function P(R, rad, tan, i, sgn) {
+      var r = R + rad[i] * D, t = tan[i] * D;
+      return [CX + r * cosT[i] - t * sinT[i], CY - sgn * (r * sinT[i] + t * cosT[i])];
+    }
+    function ring(R, rad, tan) {
+      var d = "", p;
+      for (var i = 0; i <= N; i++) { p = P(R, rad, tan, i, 1); d += (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1); }
+      for (i = N - 1; i >= 1; i--) { p = P(R, rad, tan, i, -1); d += "L" + p[0].toFixed(1) + "," + p[1].toFixed(1); }
+      return d + "Z";
+    }
+    var d1 = "", d2 = "";
+    for (var k = 0; k < 18; k++) {
+      var up = k <= 9, idx = (up ? k : 18 - k) * 20, sgn = up ? 1 : -1;
+      var a = [CX + RP * cosT[idx], CY - sgn * RP * sinT[idx]];
+      var b = P(R1, sol.u, sol.tu, idx, sgn), c = P(R2U, sol.v, sol.tv, idx, sgn);
+      d1 += zig(a, b); d2 += zig(b, c);
+    }
+    $("spr1").setAttribute("d", d1); $("spr2").setAttribute("d", d2);
+    $("ringU").setAttribute("d", ring(R1, sol.u, sol.tu));
+    $("ringV").setAttribute("d", ring(R2U, sol.v, sol.tv));
+    $("ghostU").setAttribute("r", R1.toFixed(1)); $("ghostV").setAttribute("r", R2U);
+    $("pileFill").setAttribute("r", RP.toFixed(1)); $("pileHatch").setAttribute("r", RP.toFixed(1));
+
+    var xa = CX + R2U, xb = CX + R2U + sol.v[0] * D;
+    var ship = $("ship");
+    ship.setAttribute("transform", "translate(" + xb.toFixed(1) + "," + CY + ")");
+    ship.setAttribute("aria-valuenow", Math.min(dpush, LIM.delta[1]).toFixed(3));
+    ship.setAttribute("aria-valuetext", T("shipValue") + fmt(dpush));
+    var dim = $("dim");
+    if (xa - xb > 15) {
+      dim.removeAttribute("display");
+      var y = CY - 11;
+      $("dimLine").setAttribute("d", "M" + xb.toFixed(1) + "," + (y - 3) + "v6M" + xb.toFixed(1) + "," + y + "H" + xa + "M" + xa + "," + (y - 3) + "v6");
+      var t = $("dimText"); t.setAttribute("x", ((xa + xb) / 2).toFixed(1)); t.setAttribute("y", y - 6);
+    } else dim.setAttribute("display", "none");
+
+    $("scaleBar").setAttribute("d", "M16,341v6M16,344h" + D0.toFixed(1) + "M" + (16 + D0).toFixed(1) + ",341v6");
+
+    var note = $("planNote");
+    if (drawK < 1) { note.textContent = T("big")(fmt(dpush, 2), fmt(1 / drawK, 2)); note.classList.add("warn"); }
+    else { note.textContent = T("hint"); note.classList.remove("warn"); }
+    renderProbe();
+  }
+
+  function renderProbe() {
+    var g = $("probe");
+    if (probeIdx == null || !sol) { g.setAttribute("display", "none"); return; }
+    g.removeAttribute("display");
+    var rho = state.rho, R1 = rho * R2U, D = (1 - rho) * R2U * drawK, i = probeIdx, s = "";
+    [1, -1].forEach(function (sgn) {
+      if (sgn < 0 && (i === 0 || i === N)) return;
+      s += '<line x1="' + CX + '" y1="' + CY + '" x2="' + (CX + TICK_R * cosT[i]).toFixed(1) + '" y2="' + (CY - sgn * TICK_R * sinT[i]).toFixed(1) + '"/>';
+      [[R1, sol.u, sol.tu, "inner"], [R2U, sol.v, sol.tv, "outer"]].forEach(function (q) {
+        var r = q[0] + q[1][i] * D, t = q[2][i] * D;
+        s += '<circle class="mk ' + q[3] + '" r="4.5" cx="' + (CX + r * cosT[i] - t * sinT[i]).toFixed(1) + '" cy="' + (CY - sgn * (r * sinT[i] + t * cosT[i])).toFixed(1) + '"/>';
+      });
+    });
+    g.innerHTML = s;
+  }
+
+  /* ---------- readouts and controls ---------- */
+  function renderReadouts() {
+    $("rS").textContent = fmt(S);
+    $("mS").style.width = clamp(S / 0.5 * 100, 0, 100).toFixed(1) + "%";
+    var disp = state.mode === "disp";
+    $("r2Label").innerHTML = disp ? T("force") + " " + MX.html("F") : T("dent") + " " + MX.html("δ");
+    $("r2").textContent = fmt(disp ? Fpush : dpush);
+    $("r2Cap").innerHTML = T("unit") + MX.html(disp ? "2πk'(R_2−R_1)" : "R_2−R_1");
+    $("rFollow").textContent = Math.round(follow * 100) + "%";
+    $("mFollow").style.width = clamp(follow * 100, 0, 100).toFixed(1) + "%";
+    $("rGap").textContent = fmt(1 - dpush * (1 - follow));
+  }
+
+  function syncInputs() {
+    ["l1", "l2", "l3"].forEach(function (k) {
+      $(k).value = Math.log10(state[k]);
+      $(k + "v").textContent = fmt(state[k]);
+    });
+    $("rho").value = state.rho; $("rhov").textContent = state.rho.toFixed(2);
+    var disp = state.mode === "disp", load = $("load");
+    load.max = disp ? LIM.delta[1] : LIM.force[1];
+    load.step = disp ? 0.005 : 0.001;
+    load.value = disp ? state.delta : state.force;
+    $("loadv").textContent = disp ? state.delta.toFixed(2) : state.force.toFixed(3);
+    $("loadLabel").innerHTML = MX.html(disp ? "δ" : "F") + "<small>" + T(disp ? "loadDisp" : "loadForce") + "</small>";
+    $("modeDisp").setAttribute("aria-pressed", disp); $("modeForce").setAttribute("aria-pressed", !disp);
+  }
+
+  /* ---------- tiny chart frame: sizing, pointer, keyboard, tooltip ---------- */
+  var charts = [];
+  function makeChart(host, draw) {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("role", "img");
+    host.appendChild(svg);
+    var tip = document.createElement("div");
+    tip.className = "tip"; tip.hidden = true; host.appendChild(tip);
+    var W = 0, H = 0, hover = null;
+
+    function cell(txt, cls, key) {
+      var e = document.createElement("span");
+      if (cls) e.className = cls;
+      if (key) { var k = document.createElement("i"); k.className = "key " + key; e.appendChild(k); }
+      e.appendChild(document.createTextNode(txt));
+      return e;
+    }
+    function showTip(t) {
+      tip.textContent = "";
+      var h = document.createElement("div"); h.className = "tip-h"; h.textContent = t.title; tip.appendChild(h);
+      var g = document.createElement("div"); g.className = "tip-g";
+      var nc = t.cols ? t.cols.length : 1;
+      g.style.gridTemplateColumns = "auto" + new Array(nc + 1).join(" auto");
+      if (t.cols) {
+        g.appendChild(cell("", ""));
+        t.cols.forEach(function (c, i) { g.appendChild(cell(c, "tip-c", t.keys && t.keys[i])); });
+      }
+      t.rows.forEach(function (r) {
+        g.appendChild(cell(r[0], "tip-l"));
+        for (var j = 1; j < r.length; j++) g.appendChild(cell(r[j], "tip-v"));
+      });
+      tip.appendChild(g);
+      tip.hidden = false;
+      var tw = tip.offsetWidth, th = tip.offsetHeight, left = t.x + 14, top = 0;
+      if (left + tw > W) left = t.x - 14 - tw;
+      if (hover) { top = hover.y - th - 16; if (top < 0) top = hover.y + 22; top = clamp(top, 0, Math.max(0, H - th)); }
+      tip.style.left = Math.max(0, left) + "px";
+      tip.style.top = top + "px";
+    }
+    function render() {
+      if (!W || !sol) return;
+      var out = draw(W, hover);
+      H = out.H;
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.setAttribute("width", W); svg.setAttribute("height", H);
+      svg.innerHTML = out.svg;
+      if (out.label) svg.setAttribute("aria-label", out.label);
+      if (out.tip) showTip(out.tip); else tip.hidden = true;
+    }
+    function at(e) { var r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    host.addEventListener("pointermove", function (e) { hover = at(e); render(); });
+    host.addEventListener("pointerdown", function (e) { hover = at(e); render(); });
+    host.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { hover = null; render(); } });
+    host.tabIndex = 0;
+    host.addEventListener("keydown", function (e) {
+      var dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (e.key === "Escape") { hover = null; render(); return; }
+      if (!dir) return;
+      e.preventDefault();
+      if (!hover) hover = { x: W / 2, y: H / 2 };
+      else hover = { x: clamp(hover.x + dir * Math.max(2, W * 0.015), 0, W), y: hover.y };
+      render();
+    });
+    host.addEventListener("blur", function () { hover = null; render(); });
+    if (window.ResizeObserver) {
+      new ResizeObserver(function (es) {
+        var w = Math.floor(es[0].contentRect.width);
+        if (w > 0 && w !== W) { W = w; render(); }
+      }).observe(host);
+    } else { W = host.clientWidth; }
+    var c = { host: host, render: render, clear: function () { if (hover) { hover = null; render(); } } };
+    charts.push(c);
+    return c;
+  }
+  document.addEventListener("pointerdown", function (e) {
+    charts.forEach(function (c) { if (!c.host.contains(e.target)) c.clear(); });
+  });
+
+  function pathOf(arr, X, Y, cls) {
+    var d = "";
+    for (var i = 0; i <= N; i++) d += (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(arr[i]).toFixed(1);
+    return '<path class="ln ' + cls + '" d="' + d + '"/>';
+  }
+  function diamond(x, y, r, cls) {
+    return '<path class="mk ' + cls + '" d="M' + x.toFixed(1) + "," + (y - r).toFixed(1) + "l" + r + "," + r + "l" + (-r) + "," + r + "l" + (-r) + "," + (-r) + 'z"/>';
+  }
+  function domainOf(arrs) {
+    var lo = 0, hi = 0;
+    arrs.forEach(function (a) { for (var i = 0; i < a.length; i++) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; } });
+    if (hi - lo < 1e-9) { lo = -0.001; hi = 0.001; }
+    var pad = (hi - lo) * 0.1;
+    return [lo - pad, hi + pad];
+  }
+
+  /* ---------- deflection / moment / shear / axial force, stacked on one θ axis ---------- */
+  var PANELS = [["u", "v"], ["Mu", "Mv"], ["Qu", "Qv"], ["Nu", "Nv"]];
+  function drawForces(W, hover) {
+    var ML = 54, MR = 14, PH = W < 520 ? 100 : 120, TH = 22, GAP = 10, XB = 40;
+    var x0 = ML, x1 = W - MR, pw = x1 - x0;
+    var X = function (i) { return x0 + pw * i / N; };
+    var idx = hover ? clamp(Math.round((hover.x - x0) / pw * N), 0, N) : null;
+    var s = "", y = 0, rows = [], dots = "", yTop = TH, yBot = 0, names = T("panels");
+    PANELS.forEach(function (p, pi) {
+      var A = sol[p[0]], B = sol[p[1]], dm = domainOf([A, B]), lo = dm[0], hi = dm[1];
+      var top = y + TH, bot = top + PH;
+      var Y = function (v) { return bot - (v - lo) / (hi - lo) * PH; };
+      var tk = niceTicks(lo, hi, 3);
+      [45, 90, 135].forEach(function (d) { s += '<line class="grid" x1="' + X(d).toFixed(1) + '" x2="' + X(d).toFixed(1) + '" y1="' + top + '" y2="' + bot + '"/>'; });
+      tk.ticks.forEach(function (v) {
+        var yy = Y(v).toFixed(1), zero = Math.abs(v) < tk.step * 1e-6;
+        s += '<line class="' + (zero ? "zero" : "grid") + '" x1="' + x0 + '" x2="' + x1 + '" y1="' + yy + '" y2="' + yy + '"/>' +
+          '<text class="tk" x="' + (x0 - 9) + '" y="' + yy + '" dy="3.6" text-anchor="end">' + tickFmt(v, tk.step) + "</text>";
+      });
+      s += '<text class="ttl" x="' + x0 + '" y="' + (y + 13) + '">' + names[pi][0] + "</text>";
+      s += pathOf(A, X, Y, "inner") + pathOf(B, X, Y, "outer");
+      s += diamond(x0, Y(A[0]), 5, "inner") + '<circle class="mk outer" r="4.5" cx="' + x0 + '" cy="' + Y(B[0]).toFixed(1) + '"/>';
+      if (idx != null && idx > 0) {
+        dots += '<circle class="mk inner" r="3.5" cx="' + X(idx).toFixed(1) + '" cy="' + Y(A[idx]).toFixed(1) + '"/>' +
+          '<circle class="mk outer" r="3.5" cx="' + X(idx).toFixed(1) + '" cy="' + Y(B[idx]).toFixed(1) + '"/>';
+      }
+      if (idx != null) rows.push([names[pi][1], fmt(B[idx]), fmt(A[idx])]);
+      yBot = bot; y = bot + GAP;
+    });
+    [0, 45, 90, 135, 180].forEach(function (d) {
+      s += '<text class="tk" x="' + X(d).toFixed(1) + '" y="' + (yBot + 16) + '" text-anchor="' + (d === 0 ? "start" : d === 180 ? "end" : "middle") + '">' + d + "°</text>";
+    });
+    s += '<text class="cap" x="' + x0 + '" y="' + (yBot + 31) + '">' + T("impact") + '</text><text class="cap" x="' + x1 + '" y="' + (yBot + 31) + '" text-anchor="end">' + T("far") + "</text>" +
+      '<text class="cap" x="' + ((x0 + x1) / 2) + '" y="' + (yBot + 31) + '" text-anchor="middle">' + MX.svg("θ") + "</text>";
+    var tip = null;
+    if (idx != null) {
+      s += '<line class="xh" x1="' + X(idx).toFixed(1) + '" x2="' + X(idx).toFixed(1) + '" y1="' + yTop + '" y2="' + yBot + '"/>' + dots;
+      tip = { x: X(idx), title: "θ = " + idx + "°", cols: [T("outer"), T("inner")], keys: ["outer", "inner"], rows: rows };
+    }
+    if (probeIdx !== idx) { probeIdx = idx; renderProbe(); }
+    return { svg: s, H: yBot + XB, tip: tip, label: T("forcesAria")(fmt(sol.v[0]), fmt(sol.u[0])) };
+  }
+
+  /* ---------- stiffness against each parameter (log-log, shared s axis) ---------- */
+  var KEYS = ["l1", "l2", "l3"], LAM = { l1: "λ₁", l2: "λ₂", l3: "λ₃" }, LAMX = { l1: "λ_1", l2: "λ_2", l3: "λ_3" };
+  function drawStiff(W, hover) {
+    var ML = 46, MR = 8, GAP = 14, TOP = 24, PH = W < 520 ? 150 : 190, XB = 44;
+    var pw = (W - ML - MR - 2 * GAP) / 3, y0 = TOP + PH, y1 = TOP;
+    var Y = function (v) { return y0 + (y1 - y0) * (Math.log10(v) + 3) / 3; };
+    var s = "", tip = null;
+    KEYS.forEach(function (key, j) {
+      var px = ML + j * (pw + GAP), lo = Math.log10(LIM[key][0]), hi = Math.log10(LIM[key][1]);
+      var X = function (v) { return px + pw * (Math.log10(v) - lo) / (hi - lo); };
+      [0.001, 0.01, 0.1, 1].forEach(function (v) {
+        var yy = Y(v).toFixed(1);
+        s += '<line class="' + (v === 0.001 ? "zero" : "grid") + '" x1="' + px.toFixed(1) + '" x2="' + (px + pw).toFixed(1) + '" y1="' + yy + '" y2="' + yy + '"/>';
+        if (j === 0) s += '<text class="tk" x="' + (px - 8) + '" y="' + yy + '" dy="3.6" text-anchor="end">' + v + "</text>";
+      });
+      [0.1, 1, 10].forEach(function (v) {
+        var xx = X(v).toFixed(1);
+        s += '<line class="grid" x1="' + xx + '" x2="' + xx + '" y1="' + y1 + '" y2="' + y0 + '"/>' +
+          '<text class="tk" x="' + xx + '" y="' + (y0 + 15) + '" text-anchor="' + (v === 0.1 ? "start" : "middle") + '">' + v + "</text>";
+      });
+      s += '<line class="lim" x1="' + px.toFixed(1) + '" x2="' + (px + pw).toFixed(1) + '" y1="' + Y(0.5).toFixed(1) + '" y2="' + Y(0.5).toFixed(1) + '"/>';
+      if (j === 0) s += '<text class="cap" x="' + (px + 3).toFixed(1) + '" y="' + (Y(0.5) - 5).toFixed(1) + '">' + T("bound") + "</text>";
+      var c = curves[key], d = "";
+      for (var i = 0; i < c.xs.length; i++) d += (i ? "L" : "M") + X(c.xs[i]).toFixed(1) + "," + Y(c.ss[i]).toFixed(1);
+      s += '<path class="ln mono" d="' + d + '"/>';
+      s += '<line class="now" x1="' + px.toFixed(1) + '" x2="' + (px + pw).toFixed(1) + '" y1="' + Y(S).toFixed(1) + '" y2="' + Y(S).toFixed(1) + '"/>';
+      s += '<circle class="mk accent" r="5" cx="' + X(state[key]).toFixed(1) + '" cy="' + Y(S).toFixed(1) + '"/>';
+      s += '<text class="axt" x="' + (px + pw / 2).toFixed(1) + '" y="' + (y0 + 34) + '" text-anchor="middle">' + MX.svg(LAMX[key]) + "</text>";
+      if (hover && hover.x >= px - GAP / 2 && hover.x < px + pw + GAP / 2) {
+        var f = clamp((hover.x - px) / pw, 0, 1), k = Math.round(f * (c.xs.length - 1));
+        var hx = X(c.xs[k]), hy = Y(c.ss[k]);
+        s += '<line class="xh" x1="' + hx.toFixed(1) + '" x2="' + hx.toFixed(1) + '" y1="' + y1 + '" y2="' + y0 + '"/><circle class="mk mono" r="3.5" cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '"/>';
+        tip = { x: hx, title: LAM[key] + " = " + fmt(c.xs[k]), rows: [["s", fmt(c.ss[k])]] };
+      }
+    });
+    s += '<text class="axt" x="' + (ML - 8) + '" y="' + (y1 - 11) + '" text-anchor="end">' + MX.svg("s") + "</text>";
+    return { svg: s, H: y0 + XB, tip: tip, label: T("stiffAria")(fmt(S)) };
+  }
+
+  /* ---------- the eight characteristic roots in the complex plane ---------- */
+  function drawEig(W) {
+    var size = Math.min(W, 300), pad = 30, c = size / 2, R = c - pad;
+    var m = sol.modal, big = Math.max(m.m1.be, 1.25) * 1.1;
+    var cand = [1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40, 60, 80, 100, 150, 200], L = cand[cand.length - 1];
+    for (var i = 0; i < cand.length; i++) if (cand[i] >= big) { L = cand[i]; break; }
+    var k = R / L, s = "";
+    s += '<line class="grid" x1="' + (c - R) + '" y1="' + (c + R) + '" x2="' + (c + R) + '" y2="' + (c - R) + '"/><line class="grid" x1="' + (c - R) + '" y1="' + (c - R) + '" x2="' + (c + R) + '" y2="' + (c + R) + '"/>';
+    s += '<line class="zero" x1="' + (c - R - 8) + '" x2="' + (c + R + 8) + '" y1="' + c + '" y2="' + c + '"/><line class="zero" y1="' + (c - R - 8) + '" y2="' + (c + R + 8) + '" x1="' + c + '" x2="' + c + '"/>';
+    var tk = niceTicks(0, L, 3);
+    tk.ticks.forEach(function (v) {
+      if (v <= 0 || v > L) return;
+      var o = v * k;
+      s += '<line class="zero" x1="' + (c + o) + '" x2="' + (c + o) + '" y1="' + (c - 3) + '" y2="' + (c + 3) + '"/><line class="zero" x1="' + (c - o) + '" x2="' + (c - o) + '" y1="' + (c - 3) + '" y2="' + (c + 3) + '"/>' +
+        '<line class="zero" y1="' + (c + o) + '" y2="' + (c + o) + '" x1="' + (c - 3) + '" x2="' + (c + 3) + '"/><line class="zero" y1="' + (c - o) + '" y2="' + (c - o) + '" x1="' + (c - 3) + '" x2="' + (c + 3) + '"/>' +
+        '<text class="tk" x="' + (c + o) + '" y="' + (c + 16) + '" text-anchor="middle">' + tickFmt(v, tk.step) + '</text><text class="tk" x="' + (c - 8) + '" y="' + (c - o) + '" dy="3.6" text-anchor="end">' + (v === 1 ? "" : tickFmt(v, tk.step)) + "i</text>";
+    });
+    s += '<text class="cap" x="' + (c + R + 8) + '" y="' + (c - 7) + '" text-anchor="end">' + T("re") + '</text><text class="cap" x="' + (c + 7) + '" y="' + (c - R - 1) + '">' + T("im") + "</text>";
+    [1, -1].forEach(function (sg) {
+      var y = c - sg * k;
+      s += '<path class="unit" d="M' + (c - 3.5) + "," + (y - 3.5) + "l7,7M" + (c + 3.5) + "," + (y - 3.5) + 'l-7,7"/>';
+    });
+    [[m.m2, "hollow"], [m.m1, "solid"]].forEach(function (q) {
+      [1, -1].forEach(function (a) { [1, -1].forEach(function (b) {
+        s += '<circle class="ev ' + q[1] + '" r="5" cx="' + (c + a * q[0].al * k).toFixed(1) + '" cy="' + (c - b * q[0].be * k).toFixed(1) + '"/>';
+      }); });
+    });
+    return { svg: s, H: size, label: T("eigAria")(fmt(m.m1.al), fmt(m.m1.be), fmt(m.m2.al), fmt(m.m2.be)) };
+  }
+  function renderModeTable() {
+    var m = sol.modal;
+    [[m.m1, m.w1, "1"], [m.m2, m.w2, "2"]].forEach(function (q) {
+      var deg = 180 / PI / q[0].al;
+      $("g" + q[2]).textContent = fmt(q[0].g);
+      $("al" + q[2]).textContent = fmt(q[0].al);
+      $("be" + q[2]).textContent = fmt(q[0].be);
+      $("dec" + q[2]).textContent = deg > 180 ? T("over") : fmt(deg) + "°";
+      $("om" + q[2]).textContent = fmt(q[1]);
+    });
+  }
+
+  /* ---------- the two modal parts of the deflection ---------- */
+  function drawModal(W, hover) {
+    var ML = 54, MR = 10, GAP = 18, TH = 40, PH = W < 520 ? 118 : 150, XB = 26;
+    var pw = (W - ML - MR - GAP) / 2, top = TH, bot = TH + PH;
+    var dm = domainOf([sol.u1, sol.u2, sol.v1, sol.v2]), lo = dm[0], hi = dm[1];
+    var Y = function (v) { return bot - (v - lo) / (hi - lo) * PH; };
+    var tk = niceTicks(lo, hi, 3), s = "", tip = null, idx = null, hx = 0, names = T("modes");
+    var parts = [[sol.u1, sol.v1], [sol.u2, sol.v2]];
+    parts.forEach(function (p, j) {
+      var px = ML + j * (pw + GAP);
+      var X = function (i) { return px + pw * i / N; };
+      s += '<line class="grid" x1="' + X(90).toFixed(1) + '" x2="' + X(90).toFixed(1) + '" y1="' + top + '" y2="' + bot + '"/>';
+      tk.ticks.forEach(function (v) {
+        var yy = Y(v).toFixed(1), zero = Math.abs(v) < tk.step * 1e-6;
+        s += '<line class="' + (zero ? "zero" : "grid") + '" x1="' + px.toFixed(1) + '" x2="' + (px + pw).toFixed(1) + '" y1="' + yy + '" y2="' + yy + '"/>';
+        if (j === 0) s += '<text class="tk" x="' + (px - 9) + '" y="' + yy + '" dy="3.6" text-anchor="end">' + tickFmt(v, tk.step) + "</text>";
+      });
+      s += '<text class="ttl" x="' + px.toFixed(1) + '" y="13">' + names[j][0] + '</text><text class="cap" x="' + px.toFixed(1) + '" y="29">' + names[j][1] + "</text>";
+      s += pathOf(p[0], X, Y, "inner") + pathOf(p[1], X, Y, "outer");
+      s += diamond(px, Y(p[0][0]), 5, "inner") + '<circle class="mk outer" r="4.5" cx="' + px.toFixed(1) + '" cy="' + Y(p[1][0]).toFixed(1) + '"/>';
+      [0, 90, 180].forEach(function (d) {
+        s += '<text class="tk" x="' + X(d).toFixed(1) + '" y="' + (bot + 16) + '" text-anchor="' + (d === 0 ? "start" : d === 180 ? "end" : "middle") + '">' + d + "°</text>";
+      });
+      if (hover && hover.x >= px - GAP / 2 && hover.x < px + pw + GAP / 2) { idx = clamp(Math.round((hover.x - px) / pw * N), 0, N); hx = X(idx); }
+    });
+    if (idx != null) {
+      parts.forEach(function (p, j) {
+        var x = ML + j * (pw + GAP) + pw * idx / N;
+        s += '<line class="xh" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + top + '" y2="' + bot + '"/>';
+        if (idx > 0) s += '<circle class="mk inner" r="3.5" cx="' + x.toFixed(1) + '" cy="' + Y(p[0][idx]).toFixed(1) + '"/><circle class="mk outer" r="3.5" cx="' + x.toFixed(1) + '" cy="' + Y(p[1][idx]).toFixed(1) + '"/>';
+      });
+      tip = { x: hx, title: "θ = " + idx + "°", cols: [T("outer"), T("inner")], keys: ["outer", "inner"],
+        rows: [[names[0][0], fmt(sol.v1[idx]), fmt(sol.u1[idx])], [names[1][0], fmt(sol.v2[idx]), fmt(sol.u2[idx])], [T("sum"), fmt(sol.v[idx]), fmt(sol.u[idx])]] };
+    }
+    return { svg: s, H: bot + XB, tip: tip, label: T("modalAria") };
+  }
+
+  /* ---------- tables behind the charts ---------- */
+  function fillRows(id, rows) {
+    var tb = $(id);
+    tb.textContent = "";
+    rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      r.forEach(function (c, j) {
+        var e = document.createElement(j ? "td" : "th");
+        if (!j) e.scope = "row";
+        e.textContent = c; tr.appendChild(e);
+      });
+      tb.appendChild(tr);
+    });
+  }
+  function angleRows(keys) {
+    var rows = [];
+    for (var i = 0; i <= N; i += 15) rows.push([i + "°"].concat(keys.map(function (k) { return fmt(sol[k][i]); })));
+    return rows;
+  }
+  function renderTables() {
+    if ($("forceTable").open) fillRows("forceRows", angleRows(["v", "u", "Mv", "Mu", "Qv", "Qu", "Nv", "Nu"]));
+    if ($("modalTable").open) fillRows("modalRows", angleRows(["v1", "u1", "v2", "u2"]));
+    if ($("stiffTable").open) {
+      fillRows("stiffRows", [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].map(function (x) {
+        return [String(x)].concat(KEYS.map(function (k) {
+          if (x > LIM[k][1]) return "–";
+          var p = { l1: state.l1, l2: state.l2, l3: state.l3 }; p[k] = x;
+          return fmt(Ring.stiffness(p.l1, p.l2, p.l3, state.rho));
+        }));
+      }));
+    }
+  }
+
+  /* ---------- the solution, written out with the current numbers ---------- */
+  var SOLN = [   // id, left-hand side, coefficients, shear basis?, name in the copied text
+    ["solnV", "v", "V", 0, "v"], ["solnU", "u", "U", 0, "u"],
+    ["solnMv", "M'", "Mv", 0, "M_outer"], ["solnMu", "M", "Mu", 0, "M_inner"],
+    ["solnQv", "Q'", "Qv", 1, "Q_outer"], ["solnQu", "Q", "Qu", 1, "Q_inner"],
+    ["solnNv", "N'", "Nv", 0, "N_outer"], ["solnNu", "N", "Nu", 0, "N_inner"]
+  ];
+  function basisOf(shear) {
+    return shear ? [["sinh", "cos", 0], ["cosh", "sin", 0], ["sinh", "cos", 1], ["cosh", "sin", 1]]
+      : [["cosh", "cos", 0], ["sinh", "sin", 0], ["cosh", "cos", 1], ["sinh", "sin", 1]];
+  }
+  function exprHTML(name, co, modes, shear) {
+    var h = '<div class="soln-g">';
+    basisOf(shear).forEach(function (b, i) {
+      var m = modes[b[2]], c = co[i];
+      h += "<span>" + (i === 0 ? MX.html(name) + "(" + MX.html("θ") + ") =" : "") + "</span>" +
+        '<span class="sg">' + (c < 0 ? "−" : i === 0 ? "" : "+") + "</span>" +
+        "<span>" + fmt(Math.abs(c), 4, true) + " " + b[0] + "(" + fmt(m.al, 4) + MX.html("x") + ") " + b[1] + "(" + fmt(m.be, 4) + MX.html("x") + ")</span>";
+    });
+    if (!shear) h += '<span></span><span class="sg">' + (co[4] < 0 ? "−" : "+") + "</span><span>" + fmt(Math.abs(co[4]), 4, true) + "</span>";
+    return h + "</div>";
+  }
+  function num(x) {
+    if (Math.abs(x) < 1e-300) return "0";
+    var t = x.toPrecision(10);
+    if (t.indexOf(".") >= 0) t = t.replace(/0+(e|$)/, "$1").replace(/\.(e|$)/, "$1");
+    return t;
+  }
+  function solutionText() {
+    var r = Ring.real(state.l1, state.l2, state.l3, state.rho, -Fpush);
+    var L = ["# Analytical solution of double rings on an elastic foundation",
+      "# lambda1 = " + num(state.l1) + ", lambda2 = " + num(state.l2) + ", lambda3 = " + num(state.l3) + ", rho = R1/R2 = " + num(state.rho),
+      "# F = " + num(-Fpush) + " (outward positive), s = F/v(0) = " + num(S),
+      "# theta runs from 0 (impact point) to pi (far side)",
+      "# displacements in units of R2-R1, forces in units of 2*pi*k'*(R2-R1), moments in that unit times R2",
+      "x = pi - theta"];
+    SOLN.forEach(function (q) {
+      var co = r[q[2]], terms = [];
+      basisOf(q[3]).forEach(function (b, i) {
+        var m = r.modes[b[2]];
+        terms.push((co[i] < 0 ? "- " : "+ ") + num(Math.abs(co[i])) + "*" + b[0] + "(" + num(m.al) + "*x)*" + b[1] + "(" + num(m.be) + "*x)");
+      });
+      if (!q[3]) terms.push((co[4] < 0 ? "- " : "+ ") + num(Math.abs(co[4])));
+      L.push(q[4] + " = " + terms.join(" ").replace(/^\+ /, ""));
+    });
+    return L.join("\n") + "\n";
+  }
+  function renderSolution() {
+    var r = Ring.real(state.l1, state.l2, state.l3, state.rho, -Fpush);
+    Array.prototype.forEach.call(document.querySelectorAll(".solF"), function (e) { e.textContent = fmt(-Fpush, 4); });
+    Array.prototype.forEach.call(document.querySelectorAll(".solS"), function (e) { e.textContent = fmt(S, 4); });
+    SOLN.forEach(function (q) { $(q[0]).innerHTML = exprHTML(q[1], r[q[2]], r.modes, q[3]); });
+    fillRows("constRows", r.modes.map(function (m, j) {
+      return [T("mode") + (j + 1)].concat(["g", "al", "be", "p", "q", "a", "b", "c", "om"].map(function (k) { return fmt(m[k], 4, true); }));
+    }));
+    var sep = T("comma");
+    $("solScal").innerHTML = [["μ", r.mu], ["κ", r.kappa], ["η", r.eta], ["f", r.f]].map(function (q) {
+      return MX.html(q[0]) + " = " + fmt(q[1], 4, true);
+    }).join(sep);
+    var ta = $("solText");
+    if (!ta.hidden) ta.value = solutionText();
+    $("copyMsg").textContent = "";
+  }
+  function copySolution() {
+    var text = solutionText(), msg = $("copyMsg"), ta = $("solText");
+    function shown() { ta.hidden = false; ta.value = text; msg.textContent = T("copyShown"); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { msg.textContent = T("copied"); }, shown);
+    } catch (err) { shown(); }
+  }
+
+  /* ---------- wiring ---------- */
+  var cForces, cStiff, cEig, cModal, raf = 0, tw = 0;
+  function renderAll() {
+    renderPlan(); renderReadouts();
+    cForces.render(); cStiff.render(); cEig.render(); cModal.render();
+    renderModeTable(); renderTables(); renderSolution();
+  }
+  function frame() { raf = 0; compute(); renderAll(); }
+  function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
+  function cancelTween() { if (tw) { cancelAnimationFrame(tw); tw = 0; } }
+
+  function tweenTo(target, ms) {
+    cancelTween();
+    if (reduce || !ms) { Object.assign(state, target); syncInputs(); schedule(); return; }
+    var from = Object.assign({}, state), t0 = performance.now();
+    (function step(now) {
+      var k = clamp((now - t0) / ms, 0, 1), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      KEYS.forEach(function (p) { if (target[p] != null) state[p] = Math.exp(Math.log(from[p]) + (Math.log(target[p]) - Math.log(from[p])) * e); });
+      ["rho", "delta", "force"].forEach(function (p) { if (target[p] != null) state[p] = from[p] + (target[p] - from[p]) * e; });
+      syncInputs(); compute(); renderAll();
+      tw = k < 1 ? requestAnimationFrame(step) : 0;
+    })(t0);
+  }
+
+  function setMode(m) {
+    if (m === state.mode) return;
+    cancelTween(); compute();
+    if (m === "force") state.force = clamp(Math.round(Fpush * 1000) / 1000, LIM.force[0], LIM.force[1]);
+    else state.delta = clamp(Math.round(dpush * 200) / 200, LIM.delta[0], LIM.delta[1]);
+    state.mode = m; syncInputs(); schedule();
+  }
+  function setDent(d) {
+    d = clamp(d, LIM.delta[0], LIM.delta[1]);
+    if (state.mode === "disp") state.delta = d; else state.force = clamp(S * d, LIM.force[0], LIM.force[1]);
+    syncInputs(); schedule();
+  }
+
+  function applyLang() {
+    var root = document.documentElement, zh = state.lang === "zh";
+    root.setAttribute("data-lang", state.lang);
+    root.lang = zh ? "zh-CN" : "en";
+    document.title = T("title");
+    $("langEn").setAttribute("aria-pressed", !zh); $("langZh").setAttribute("aria-pressed", zh);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-aria-en]"), function (e) {
+      e.setAttribute("aria-label", e.getAttribute(zh ? "data-aria-zh" : "data-aria-en"));
+    });
+    plan.setAttribute("aria-label", T("planAria"));
+    $("ship").setAttribute("aria-label", T("shipAria"));
+  }
+  function setLang(l) {
+    if (l === state.lang) return;
+    state.lang = l;
+    try { localStorage.setItem("double-ring-lang", l); } catch (err) { /* storage may be unavailable */ }
+    applyLang(); syncInputs();
+    if (sol) renderAll();
+  }
+
+  function start(saved) {
+    var fresh = true;
+    if (saved && typeof saved.l1 === "number") {
+      Object.keys(state).forEach(function (k) { if (saved[k] != null) state[k] = saved[k]; });
+      fresh = false;
+    } else {
+      try { var l = localStorage.getItem("double-ring-lang"); if (l === "zh" || l === "en") state.lang = l; } catch (err) { /* default stays */ }
+    }
+    if (state.lang !== "zh") state.lang = "en";
+    applyLang();
+    initPlan();
+    cForces = makeChart($("chForces"), drawForces);
+    cStiff = makeChart($("chStiff"), drawStiff);
+    cEig = makeChart($("chEig"), drawEig);
+    cModal = makeChart($("chModal"), drawModal);
+
+    $("langEn").addEventListener("click", function () { setLang("en"); });
+    $("langZh").addEventListener("click", function () { setLang("zh"); });
+    Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'), function (a) {
+      a.addEventListener("click", function (e) {
+        var t = document.getElementById(a.getAttribute("href").slice(1));
+        if (!t) return;
+        e.preventDefault();
+        t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      });
+    });
+    KEYS.forEach(function (k) {
+      $(k).addEventListener("input", function () { cancelTween(); state[k] = Math.pow(10, parseFloat(this.value)); $(k + "v").textContent = fmt(state[k]); schedule(); });
+    });
+    $("rho").addEventListener("input", function () { cancelTween(); state.rho = parseFloat(this.value); $("rhov").textContent = state.rho.toFixed(2); schedule(); });
+    $("load").addEventListener("input", function () {
+      cancelTween();
+      var v = parseFloat(this.value);
+      if (state.mode === "disp") { state.delta = v; $("loadv").textContent = v.toFixed(2); }
+      else { state.force = v; $("loadv").textContent = v.toFixed(3); }
+      schedule();
+    });
+    $("modeDisp").addEventListener("click", function () { setMode("disp"); });
+    $("modeForce").addEventListener("click", function () { setMode("force"); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
+      b.addEventListener("click", function () {
+        var t = Object.assign({ rho: 0.6 }, PRESETS[b.getAttribute("data-preset")]);
+        if (state.mode !== "disp") { state.mode = "disp"; state.delta = clamp(dpush, 0, LIM.delta[1]); }
+        t.delta = 0.5;
+        tweenTo(t, 650);
+      });
+    });
+    ["forceTable", "modalTable", "stiffTable"].forEach(function (id) { $(id).addEventListener("toggle", renderTables); });
+    $("copySol").addEventListener("click", copySolution);
+
+    var ship = $("ship"), drag = null;
+    function svgX(e) {
+      var pt = plan.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      return pt.matrixTransform(plan.getScreenCTM().inverse()).x;
+    }
+    ship.addEventListener("pointerdown", function (e) {
+      cancelTween();
+      try { ship.setPointerCapture(e.pointerId); } catch (err) { /* older engines */ }
+      drag = { x: svgX(e), d: Math.min(dpush, LIM.delta[1]) };
+      ship.classList.add("dragging");
+      e.preventDefault();
+    });
+    ship.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      setDent(drag.d + (drag.x - svgX(e)) / ((1 - state.rho) * R2U));
+    });
+    ship.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
+    function endDrag() { drag = null; ship.classList.remove("dragging"); }
+    ship.addEventListener("pointerup", endDrag);
+    ship.addEventListener("pointercancel", endDrag);
+    ship.addEventListener("keydown", function (e) {
+      var dir = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
+      if (!dir) return;
+      e.preventDefault(); cancelTween();
+      setDent(Math.min(dpush, LIM.delta[1]) + dir * 0.02);
+    });
+
+    syncInputs();
+    if (fresh && !reduce) {
+      var goal = state.delta;
+      state.delta = 0; syncInputs(); compute(); renderAll();
+      setTimeout(function () { if (state.delta === 0) tweenTo({ delta: goal }, 900); }, 350);
+    } else { compute(); renderAll(); }
+  }
+
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function () { return state; });
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>

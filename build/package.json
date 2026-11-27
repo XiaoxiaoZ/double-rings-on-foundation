@@ -1,0 +1,7 @@
+{
+  "name": "double-rings-on-foundation-build",
+  "private": true,
+  "description": "Builds index.html from src/ (LaTeX to MathML with Temml, both languages, inlined CSS and scripts)",
+  "scripts": { "build": "node build.js" },
+  "dependencies": { "temml": "0.14.0" }
+}

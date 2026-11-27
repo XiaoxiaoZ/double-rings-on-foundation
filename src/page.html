@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double-Ring Analytical Solution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+/*{{STYLE}}*/
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="mast">
+    <div class="langs" role="group" aria-label="Language / 语言">
+      <button type="button" id="langEn" aria-pressed="true" lang="en">EN</button>
+      <button type="button" id="langZh" aria-pressed="false" lang="zh-CN">中文</button>
+    </div>
+    <h1>{{t::Analytical solution of double rings on an elastic foundation::弹性地基上双环的解析解}}</h1>
+    <p class="lead">{{t::Two spring-coupled rings shield a bridge pier from ships. Each curve is a closed-form expression, <a href="#solution">printed in full at the end</a>.::桥墩外套着两层弹性圆环，环间垫着弹簧，用来挡住撞上来的船。页面上每条曲线都由闭式解直接算出，<a href="#solution">完整的解印在最后</a>。}}</p>
+  </header>
+
+  <div class="left">
+    <section class="stage" data-aria-en="Deformed shape" data-aria-zh="变形图">
+      <figure class="plan">
+        <div class="neat">
+          <svg id="plan" viewBox="0 0 420 360" role="img">
+            <defs>
+              <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line class="hatchLine" x1="0" y1="0" x2="0" y2="7"/>
+              </pattern>
+            </defs>
+            <g id="planTicks" class="ticks"></g>
+            <circle id="ghostU" class="ghost" cx="190" cy="180" r="75"/>
+            <circle id="ghostV" class="ghost" cx="190" cy="180" r="125"/>
+            <path id="spr1" class="spring"/>
+            <path id="spr2" class="spring"/>
+            <circle id="pileFill" class="pile" cx="190" cy="180" r="30"/>
+            <circle id="pileHatch" fill="url(#hatch)" cx="190" cy="180" r="30"/>
+            <text class="lbl pileLbl" x="190" y="184.5" text-anchor="middle">{{ts::pier::桥墩}}</text>
+            <path id="ringU" class="ring inner"/>
+            <path id="ringV" class="ring outer"/>
+            <g id="probe" class="probe" display="none"></g>
+            <g id="ship" class="ship" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="0.6" aria-valuenow="0.5">
+              <path class="hull" d="M0,0C24,-2 44,-30 86,-36H300V36H86C44,30 24,2 0,0Z"/>
+              <path class="arrow" d="M58,0H27"/>
+              <path class="arrowHead" d="M20,0l9,-4.5v9z"/>
+              <text class="lbl" x="63" y="4.5"><tspan class="var">F</tspan></text>
+              <text class="lbl who" x="80" y="4.5">{{ts::ship::船}}</text>
+              <path class="grip" d="M79,-24l-5,5l5,5M90,-24l5,5l-5,5"/>
+            </g>
+            <g id="dim" class="dimg"><path id="dimLine"/><text id="dimText" class="lbl" text-anchor="middle"><tspan class="var">δ</tspan></text></g>
+            <g class="scale"><path id="scaleBar"/><text class="tk" x="16" y="335">{{ts::ring gap ::两环间距 }}{{sx:R_2−R_1}}</text></g>
+          </svg>
+        </div>
+        <figcaption>
+          <ul class="legend">
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ring outer" x1="2" y1="6" x2="26" y2="6"/></svg>{{t::Outer ring::外环}}</li>
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ring inner" x1="2" y1="6" x2="26" y2="6"/></svg>{{t::Inner ring::内环}}</li>
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ghost" x1="1" y1="6" x2="27" y2="6"/></svg>{{t::Undeformed::未变形}}</li>
+            <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><path class="spring" d="M1,6h4l2,-4l4,8l4,-8l4,8l2,-4h6"/></svg>{{t::Springs::弹簧}}</li>
+          </ul>
+          <p class="hint" id="planNote"></p>
+        </figcaption>
+      </figure>
+
+      <dl class="readouts">
+        <div class="tile">
+          <dt>{{t::Equivalent stiffness::等效刚度}} [[s]]</dt>
+          <dd><b id="rS">–</b><span class="meter"><i id="mS" style="width:0"></i></span><small>{{t::upper bound 0.5::上限 0.5}}</small></dd>
+        </div>
+        <div class="tile">
+          <dt id="r2Label"></dt>
+          <dd><b id="r2">–</b><small id="r2Cap"></small></dd>
+        </div>
+        <div class="tile">
+          <dt>{{t::Inner ring follows::内环跟着走}}</dt>
+          <dd><b id="rFollow">–</b><span class="meter"><i id="mFollow" style="width:0"></i></span><small>{{t::gap at impact point::撞击点环间距}} <span id="rGap">–</span></small></dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="dock" role="group" data-aria-en="The three non-dimensional parameters" data-aria-zh="三个无量纲参数">
+      <div class="knob">
+        <label for="l1">[[λ_1]]<small>[[√(EI/E'I')]]</small></label>
+        <input type="range" id="l1" min="-1" max="1.30103" step="0.005" value="0">
+        <output id="l1v" for="l1">1.00</output>
+      </div>
+      <div class="knob">
+        <label for="l2">[[λ_2]]<small>[[√(k/k')]]</small></label>
+        <input type="range" id="l2" min="-1" max="1.30103" step="0.005" value="0">
+        <output id="l2v" for="l2">1.00</output>
+      </div>
+      <div class="knob">
+        <label for="l3">[[λ_3]]<small>[[√(k'R_2^3/E'I')]]</small></label>
+        <input type="range" id="l3" min="-1" max="1.69897" step="0.005" value="0.69897">
+        <output id="l3v" for="l3">5.00</output>
+      </div>
+    </div>
+
+    <section class="controls" data-aria-en="Loading and geometry" data-aria-zh="加载与几何">
+      <div class="seg" role="group" data-aria-en="Loading" data-aria-zh="加载方式">
+        <button type="button" id="modeDisp" aria-pressed="true">{{t::Set indentation::给定压入量}}</button>
+        <button type="button" id="modeForce" aria-pressed="false">{{t::Set force::给定撞击力}}</button>
+      </div>
+      <div class="knob">
+        <label for="load" id="loadLabel"></label>
+        <input type="range" id="load" min="0" max="0.6" step="0.005" value="0.5">
+        <output id="loadv" for="load">0.50</output>
+      </div>
+      <div class="knob">
+        <label for="rho">[[ρ]]<small>[[R_1/R_2]]</small></label>
+        <input type="range" id="rho" min="0.5" max="0.9" step="0.01" value="0.6">
+        <output id="rhov" for="rho">0.60</output>
+      </div>
+      <div class="chips" role="group" data-aria-en="Presets" data-aria-zh="预设">
+        <button type="button" class="chip" data-preset="dent">{{t::Local dent::局部凹陷}}</button>
+        <button type="button" class="chip" data-preset="shift">{{t::Rigid shift::整体平移}}</button>
+        <button type="button" class="chip" data-preset="pinned">{{t::Inner ring pinned::内环不动}}</button>
+        <button type="button" class="chip" data-preset="together">{{t::Rings together::两环同行}}</button>
+        <button type="button" class="chip" data-preset="lam1">{{t::[[λ_1]] matters::[[λ_1]] 起作用}}</button>
+      </div>
+      <p class="hint">{{t::[[λ_1]] compares the bending stiffness of the two rings, [[λ_2]] the two spring layers, and [[λ_3]] the outer springs with the outer ring's bending stiffness. The first four presets follow Figs. 3(a), 3(h), 4(a) and 4(h) of the thesis; parameters those figures leave unstated are estimated from their shape.::[[λ_1]] 比的是两环的抗弯刚度，[[λ_2]] 比的是两层弹簧，[[λ_3]] 比的是外层弹簧与外环的抗弯刚度。前四个预设对应论文图 3(a)、3(h)、4(a)、4(h)；图中未标出的参数按图形估计。}}</p>
+    </section>
+  </div>
+
+  <main class="analysis">
+
+    <section id="forces">
+      <h2>{{t::Displacement and internal forces::位移与内力}}</h2>
+      <p>{{t::Half of each ring, unrolled. [[θ]] = 0° is the impact point and 180° the far side; the other half mirrors this one. Displacement is in units of the ring gap [[R_2−R_1]], outward positive. Forces are in units of [[2πk'(R_2−R_1)]], and moments in that unit times [[R_2]]. A positive moment flattens the ring; a positive axial force is tension.::把半圈环展开：[[θ]] = 0° 是撞击点，180° 是背面，另一半与它对称。位移以两环间距 [[R_2−R_1]] 为单位，向外为正；力以 [[2πk'(R_2−R_1)]] 为单位，弯矩再乘 [[R_2]]。弯矩以把环压平为正，轴力以受拉为正。}}</p>
+      <ul class="legend">
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln outer" x1="1" y1="6" x2="27" y2="6"/><circle class="mk outer" cx="8" cy="6" r="4.5"/></svg>{{t::Outer ring::外环}}</li>
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln inner" x1="1" y1="6" x2="27" y2="6"/><path class="mk inner" d="M8,1l5,5l-5,5l-5,-5z"/></svg>{{t::Inner ring::内环}}</li>
+      </ul>
+      <div class="chart" id="chForces"></div>
+      <details id="forceTable">
+        <summary>{{t::Show the numbers::查看数值表}}</summary>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">[[θ]]</th>
+                <th scope="col">{{t::Displ.<br>outer::位移<br>外环}}</th><th scope="col">{{t::Displ.<br>inner::位移<br>内环}}</th>
+                <th scope="col">{{t::Moment<br>outer::弯矩<br>外环}}</th><th scope="col">{{t::Moment<br>inner::弯矩<br>内环}}</th>
+                <th scope="col">{{t::Shear<br>outer::剪力<br>外环}}</th><th scope="col">{{t::Shear<br>inner::剪力<br>内环}}</th>
+                <th scope="col">{{t::Axial<br>outer::轴力<br>外环}}</th><th scope="col">{{t::Axial<br>inner::轴力<br>内环}}</th></tr>
+            </thead>
+            <tbody id="forceRows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section id="stiffness">
+      <h2>{{t::Equivalent stiffness::等效刚度}}</h2>
+      <p>{{t::[[s]] = [[F]]/[[δ]] is the force that pushes the outer ring in by one unit, and it has a closed form of its own (step 5 of the solution). It reaches its upper bound 0.5 when the outer ring is rigid and the inner ring does not move. Each curve varies one parameter; the dot marks the current value.::[[s]] = [[F]]/[[δ]]，把外环压进一个单位要用多大的力，它本身也有闭式（见解的第 5 步）。外环完全刚性、内环纹丝不动时取到上限 0.5。三条曲线各自只改一个参数，圆点是当前取值。}}</p>
+      <div class="chart" id="chStiff"></div>
+      <details id="stiffTable">
+        <summary>{{t::Show the numbers::查看数值表}}</summary>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">{{t::Value::参数取值}}</th><th scope="col">{{t::[[λ_1]] varied::只改 [[λ_1]]}}</th><th scope="col">{{t::[[λ_2]] varied::只改 [[λ_2]]}}</th><th scope="col">{{t::[[λ_3]] varied::只改 [[λ_3]]}}</th></tr></thead>
+            <tbody id="stiffRows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p style="margin-top:14px">{{t::Beyond [[λ_2]] ≈ 5 and below [[λ_3]] ≈ 0.5, [[s]] hardly changes, as in Figs. 6 and 7 of the thesis. For [[λ_2]] ≥ 1, [[s]] falls roughly as [[λ_3]] to the power −1/2 at large [[λ_3]], the same law as a straight beam on an elastic foundation under a point load.::[[λ_2]] 过了 5 左右、[[λ_3]] 小于 0.5 左右之后，[[s]] 基本不再变，和论文图 6、图 7 一致。[[λ_2]] 不小于 1 时，[[s]] 在 [[λ_3]] 大的一端大致按 [[λ_3]] 的 −1/2 次方下降，和弹性地基上的直梁受集中力时一样。}}</p>
+      <p>{{t::Where the outer ring is nearly rigid (small [[λ_3]]), [[s]] is almost independent of [[λ_1]]; Fig. 5 of the thesis shows this regime. Raise [[λ_3]] above 20 and lower [[λ_2]] below 1, and the [[λ_1]] curve bends upward: the softer the outer ring and the weaker the inner springs, the more the inner ring's bending stiffness counts.::外环接近刚性（[[λ_3]] 小）时，[[s]] 几乎不随 [[λ_1]] 变，论文图 5 画的就是这种情形。把 [[λ_3]] 调到 20 以上、[[λ_2]] 调到 1 以下，[[λ_1]] 这条线会明显翘起来：外环越软、内层弹簧越弱，内环的抗弯刚度越有用。}}</p>
+    </section>
+
+    <section id="model">
+      <h2>{{t::The model::模型}}</h2>
+      <p>{{t::Both rings are curved beams with inextensible centre lines. The springs carry radial force only, with stiffness [[k]] per unit angle between the pier and the inner ring and [[k']] between the rings. In non-dimensional form the radial displacements [[u]] of the inner ring and [[v]] of the outer ring satisfy::两个环都按中线不可伸长的曲梁处理，弹簧只传径向力，单位角度上的刚度是 [[k]]（桥墩与内环之间）和 [[k']]（两环之间）。无量纲化以后，内环位移 [[u]] 和外环位移 [[v]] 满足}}</p>
+      <div class="eq">{{tex:ode}}</div>
+      <p>{{t::where [[μ]] and [[κ]] compare the outer springs, and both spring layers together, with the inner ring's bending stiffness:::其中 [[μ]] 和 [[κ]] 是外层弹簧、两层弹簧之和相对内环抗弯刚度的大小：}}</p>
+      <div class="eq">{{tex:lam}}</div>
+      <p>{{t::The boundary conditions come from symmetry, shear balance at the impact point and the inextensible centre lines:::边界条件来自对称、撞击点的剪力平衡和中线不可伸长：}}</p>
+      <div class="eq">{{tex:bc}}</div>
+    </section>
+
+    <section id="modes">
+      <h2>{{t::Two modes::两个模态}}</h2>
+      <p>{{t::The two equations are coupled only through a 2×2 matrix:::两个方程只通过一个 2×2 矩阵耦合：}}</p>
+      <div class="eq">{{tex:G}}</div>
+      <p>{{t::[[G]] has two positive real eigenvalues [[g_1]] > [[g_2]]. In the coordinates of its eigenvectors the equations and all the boundary conditions separate, so each mode is a single ring on a foundation of stiffness [[g]]. In mode 1 the rings move against each other, in mode 2 they move together; the actual displacement is the sum of the two.::[[G]] 有两个正的实特征值 [[g_1]] > [[g_2]]。换到它的特征向量坐标，方程和全部边界条件都互不相干，每个模态就是一个地基刚度为 [[g]] 的单环问题。模态 1 里两环反向运动，模态 2 里两环同向运动，实际位移是两者之和。}}</p>
+      <ul class="legend">
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln outer" x1="1" y1="6" x2="27" y2="6"/><circle class="mk outer" cx="8" cy="6" r="4.5"/></svg>{{t::Outer ring::外环}}</li>
+        <li><svg class="key" viewBox="0 0 28 12" aria-hidden="true"><line class="ln inner" x1="1" y1="6" x2="27" y2="6"/><path class="mk inner" d="M8,1l5,5l-5,5l-5,-5z"/></svg>{{t::Inner ring::内环}}</li>
+      </ul>
+      <div class="chart" id="chModal"></div>
+      <details id="modalTable">
+        <summary>{{t::Show the numbers::查看数值表}}</summary>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">[[θ]]</th><th scope="col">{{t::Mode 1<br>outer::模态 1<br>外环}}</th><th scope="col">{{t::Mode 1<br>inner::模态 1<br>内环}}</th><th scope="col">{{t::Mode 2<br>outer::模态 2<br>外环}}</th><th scope="col">{{t::Mode 2<br>inner::模态 2<br>内环}}</th></tr></thead>
+            <tbody id="modalRows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p style="margin-top:18px">{{t::The system has eight characteristic roots, ±[[α]] ± i[[β]] for each mode. The real part [[α]] sets the decay: the displacement shrinks by a factor e every 1/[[α]] radians, the decay angle in the table. A large [[g]] gives a local dent; as [[g]] tends to 0 the four roots merge at ±i and the ring shifts as a whole.::整个系统有 8 个特征根，每个模态一组 ±[[α]] ± i[[β]]。实部 [[α]] 管衰减：位移每转过 1/[[α]] 弧度（表中的衰减角）缩小到 1/e。[[g]] 越大凹陷越局部；[[g]] 趋于 0 时四个根并到 ±i，对应整环平移。}}</p>
+      <div class="split">
+        <div>
+          <div class="chart" id="chEig"></div>
+          <ul class="legend">
+            <li><svg class="key" viewBox="0 0 14 12" style="width:14px" aria-hidden="true"><circle class="ev solid" cx="7" cy="6" r="5"/></svg>{{t::Mode 1::模态 1}}</li>
+            <li><svg class="key" viewBox="0 0 14 12" style="width:14px" aria-hidden="true"><circle class="ev hollow" cx="7" cy="6" r="4.5"/></svg>{{t::Mode 2::模态 2}}</li>
+            <li><svg class="key" viewBox="0 0 14 12" style="width:14px" aria-hidden="true"><path class="unit" d="M3.5,2.5l7,7M10.5,2.5l-7,7"/></svg>{{t::±i, where the roots sit at [[g]] = 0::[[g]] = 0 时的位置 ±i}}</li>
+          </ul>
+        </div>
+        <div class="scroll">
+          <table data-aria-en="Parameters of the two modes" data-aria-zh="两个模态的参数">
+            <thead><tr><th scope="col"></th><th scope="col">[[g]]</th><th scope="col">[[α]]</th><th scope="col">[[β]]</th><th scope="col">{{t::Decay angle::衰减角}}</th><th scope="col">{{t::Weight::权重}} [[ω]]</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">{{t::Mode 1::模态 1}}</th><td id="g1"></td><td id="al1"></td><td id="be1"></td><td id="dec1"></td><td id="om1"></td></tr>
+              <tr><th scope="row">{{t::Mode 2::模态 2}}</th><td id="g2"></td><td id="al2"></td><td id="be2"></td><td id="dec2"></td><td id="om2"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="solution">
+      <h2>{{t::The analytical solution::解析解}}</h2>
+      <p>{{t::For given [[λ_1]], [[λ_2]], [[λ_3]], [[ρ]] and force [[F]], the complete solution takes six steps and nothing but elementary functions. There is no numerical integration, no root finding and no linear system to solve. Here [[F]] and all displacements take outward as positive, so a push toward the pier is a negative [[F]]; the sliders count that push as positive.::给定 [[λ_1]]、[[λ_2]]、[[λ_3]]、[[ρ]] 和力 [[F]]，完整的解只要六步，用到的全是初等函数：不做数值积分，不求根，也不解线性方程组。这里的 [[F]] 和位移都以向外为正，压向桥墩的力是负的 [[F]]；滑块把这个方向取为正。}}</p>
+      <ol class="steps">
+        <li>
+          <h3>{{t::Coupling constants::耦合常数}}</h3>
+          <div class="eq">{{tex:s1}}</div>
+        </li>
+        <li>
+          <h3>{{t::Roots and constants of each mode, [[j]] = 1, 2::每个模态的根和常数，[[j]] = 1, 2}}</h3>
+          <div class="eq">{{tex:s2}}</div>
+        </li>
+        <li>
+          <h3>{{t::Basis functions, with [[x = π − θ]]::基函数，其中 [[x = π − θ]]}}</h3>
+          <div class="eq">{{tex:s3}}</div>
+        </li>
+        <li>
+          <h3>{{t::Displacements::位移}}</h3>
+          <div class="eq">{{tex:s4}}</div>
+          <p>{{t::The tangential displacements that keep the centre lines inextensible are −[[f]]([[ω_1W_1]] + [[ω_2W_2]]) for the outer ring and −[[fη]]([[W_2]] − [[W_1]]) for the inner ring, with::保证中线不可伸长的切向位移，外环是 −[[f]]([[ω_1W_1]] + [[ω_2W_2]])，内环是 −[[fη]]([[W_2]] − [[W_1]])，其中}}</p>
+          <div class="eq">{{tex:s4b}}</div>
+        </li>
+        <li>
+          <h3>{{t::Equivalent stiffness::等效刚度}}</h3>
+          <div class="eq">{{tex:s5}}</div>
+          <p>{{t::For a prescribed indentation [[δ]] = [[v]](0), the force is [[F]] = [[sδ]].::给定压入量 [[δ]] = [[v]](0) 时，力是 [[F]] = [[sδ]]。}}</p>
+        </li>
+        <li>
+          <h3>{{t::Internal forces::内力}}</h3>
+          <div class="eq">{{tex:s6a}}</div>
+          <p>{{t::Bending moment, shear force and axial force of the outer ring:::外环的弯矩、剪力和轴力：}}</p>
+          <div class="eq">{{tex:s6b}}</div>
+          <p>{{t::and of the inner ring:::内环的弯矩、剪力和轴力：}}</p>
+          <div class="eq">{{tex:s6c}}</div>
+          <p>{{t::Forces are in units of [[2πk'(R_2−R_1)]], moments in that unit times [[R_2]].::力以 [[2πk'(R_2−R_1)]] 为单位，弯矩再乘 [[R_2]]。}}</p>
+        </li>
+      </ol>
+
+      <p class="checked">{{t::This solution was checked point by point across the whole slider range against a re-implementation of the algorithm in the thesis appendix (relative difference below 10<sup>−8</sup>), against an independent numerical solution of the boundary-value problem, and against global force balance. For [[n]] rings the same steps apply once the [[n]] eigenvalues of an [[n]]×[[n]] tridiagonal [[G]] are known.::这组解在整个滑块范围内与按论文附录算法重写的程序逐点比对过（相对差别小于 10<sup>−8</sup>），并用独立的数值边值解和整体力平衡验证过。[[n]] 层环的做法相同：[[G]] 换成 [[n]]×[[n]] 的三对角矩阵，求出它的 [[n]] 个特征值即可。}}</p>
+
+      <div class="live">
+        <h3>{{t::Printed for the current sliders::按当前参数打印出来}}</h3>
+        <p>{{t::The sliders now give [[F]] = <span class="solF"></span> (outward positive) and [[s]] = <span class="solS"></span>. With [[x = π − θ]], the eight curves drawn on this page are exactly these eight expressions. Numbers are shown to four significant digits; the copied text carries ten.::滑块当前给出 [[F]] = <span class="solF"></span>（向外为正），[[s]] = <span class="solS"></span>。记 [[x = π − θ]]，页面上画的八条曲线就是下面这八个式子。这里显示四位有效数字，复制出的文本保留十位。}}</p>
+        <div class="solns">
+          <figure class="soln"><figcaption>{{t::Radial displacement, outer ring::径向位移，外环}}</figcaption><div id="solnV"></div></figure>
+          <figure class="soln"><figcaption>{{t::Radial displacement, inner ring::径向位移，内环}}</figcaption><div id="solnU"></div></figure>
+          <figure class="soln"><figcaption>{{t::Bending moment, outer ring::弯矩，外环}}</figcaption><div id="solnMv"></div></figure>
+          <figure class="soln"><figcaption>{{t::Bending moment, inner ring::弯矩，内环}}</figcaption><div id="solnMu"></div></figure>
+          <figure class="soln"><figcaption>{{t::Shear force, outer ring::剪力，外环}}</figcaption><div id="solnQv"></div></figure>
+          <figure class="soln"><figcaption>{{t::Shear force, inner ring::剪力，内环}}</figcaption><div id="solnQu"></div></figure>
+          <figure class="soln"><figcaption>{{t::Axial force, outer ring::轴力，外环}}</figcaption><div id="solnNv"></div></figure>
+          <figure class="soln"><figcaption>{{t::Axial force, inner ring::轴力，内环}}</figcaption><div id="solnNu"></div></figure>
+        </div>
+        <p class="copyrow"><button type="button" class="chip" id="copySol">{{t::Copy all eight as text::把八个式子复制成文本}}</button><span id="copyMsg" role="status"></span></p>
+        <textarea id="solText" readonly hidden rows="12" data-aria-en="The eight expressions as plain text" data-aria-zh="八个式子的纯文本"></textarea>
+        <p>{{t::The constants of steps 1 and 2 behind these numbers:::这些数背后第 1、2 步的常数：}}</p>
+        <div class="scroll">
+          <table data-aria-en="Constants of the solution for the current sliders" data-aria-zh="当前参数下解的常数">
+            <thead><tr><th scope="col"></th><th scope="col">[[g]]</th><th scope="col">[[α]]</th><th scope="col">[[β]]</th><th scope="col">[[p]]</th><th scope="col">[[q]]</th><th scope="col">[[a]]</th><th scope="col">[[b]]</th><th scope="col">[[c]]</th><th scope="col">[[ω]]</th></tr></thead>
+            <tbody id="constRows"></tbody>
+          </table>
+        </div>
+        <p id="solScal" style="margin-top:10px"></p>
+      </div>
+
+    </section>
+
+    <footer class="source">
+      <p>{{t::Model and equations: Xiaoxiao Zhang, <cite>Elastic behavior of double-rings-on-foundation</cite>, bachelor's thesis, March 2013.::模型和方程出自 Xiaoxiao Zhang 的本科毕业设计 <cite>Elastic behavior of double-rings-on-foundation</cite>（2013 年 3 月）。}}</p>
+      <p>{{t::Single ring on a foundation: Fenghua Zhou, T. X. Yu, Liming Yang, <cite>Elastic behavior of ring-on-foundation</cite>, International Journal of Mechanical Sciences, 2011.::单环地基模型见 Fenghua Zhou, T. X. Yu, Liming Yang, <cite>Elastic behavior of ring-on-foundation</cite>, International Journal of Mechanical Sciences, 2011。}}</p>
+    </footer>
+  </main>
+</div>
+
+<script>/*{{SOLVER}}*/</script>
+<script>/*{{MX}}*/</script>
+<script>/*{{APP}}*/</script>
+</body>
+</html>
